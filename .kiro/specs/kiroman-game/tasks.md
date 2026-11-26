@@ -14,24 +14,40 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
   - Define `GameConfig` constants (`TILE_SIZE`, `MAZE_COLS`, `MAZE_ROWS`, all speed/score/timing constants)
   - _Requirements: 9.1, 9.2, 9.5_
 
-- [ ] 2. Implement the Maze module
-  - [ ] 2.1 Implement `Maze.ts` with the 28×31 tile grid layout
-    - Define the maze layout as a compact string constant encoding all walls, dots, power pellets, ghost-house tiles, Kiro's start, and tunnel pairs
-    - Implement the maze parser that converts the string to a `TileState[][]` grid
-    - Implement tunnel pair mapping (left-edge ↔ right-edge tile lookup)
-    - Implement `getMazeSnapshot()` to produce `MazeSnapshot`
-    - Throw a descriptive `Error` on any unexpected character during parsing
-    - _Requirements: 3.1, 4.1, 1.4_
+- [ ] 2. Implement the Maze Generator module
+  - [ ] 2.1 Implement `MazeGenerator.ts` with procedural generation
+    - Define `MazeGeneratorOptions` interface (`seed`, `cols`, `rows`, `complexity`, `pelletCount`) and `MazeLayout` interface (`tiles`, `tunnelPairs`, `kiroStart`, `ghostHouseBounds`, `powerPelletPositions`, `seed`) as specified in the design
+    - Implement `generateMaze(options: MazeGeneratorOptions): MazeLayout` using recursive backtracking DFS on the left half (columns 0–13) of a 28×31 grid, then mirror to the right half (columns 14–27) for bilateral symmetry
+    - Seed the PRNG with the provided 32-bit integer; at game start derive the seed from `Date.now() & 0xFFFFFFFF`; accept any injected integer seed for deterministic testing
+    - Apply wall-density probability `1.0 - complexity` at each DFS carve decision; compute complexity per level as `min(1.0, (level - 1) / 9)`
+    - After DFS and mirroring, stamp fixed anchors unconditionally: Ghost House (`ghost-house` interior + `wall` border) at columns 12–15 rows 13–14; left tunnel exit (`empty`) at row 14 col 0; right tunnel exit (`empty`) at row 14 col 27; Kiro start (`empty`) at column 13 row 23
+    - Select `pelletCount` power pellet positions from navigable tiles in the four quadrant corners, ranked by isolation (distance from nearest wall intersection); record positions in `powerPelletPositions`
+    - Run post-generation flood-fill from `kiroStart`; convert any navigable tile not reached to `wall` (do not re-run DFS — single-pass correction only)
+    - If flood-fill still finds isolated tiles after correction, derive a new seed (`seed ^ 0xDEADBEEF + attempt`) and retry up to 10 times before falling back to `complexity = 0.0`
+    - Implement tunnel pair mapping (row-14 left-edge ↔ right-edge)
+    - Implement `getMazeSnapshot()` to produce `MazeSnapshot` extended with `seed`, `kiroStart`, `ghostHouseBounds`, `powerPelletPositions`, and `tunnelPairs`
+    - _Requirements: 11.1, 11.2, 11.3, 3.1, 4.1, 1.4_
 
   - [ ]* 2.2 Write property test for initial dot coverage (Property 6)
     - **Property 6: Initial dot coverage**
     - **Validates: Requirements 3.1**
 
-  - [ ]* 2.3 Write unit tests for the Maze module
-    - Verify exactly 4 power pellets exist in a fresh maze
+  - [ ]* 2.3 Write unit tests for the Maze Generator
+    - Verify calling `generateMaze` twice with the same seed and options produces byte-identical `tiles` arrays (seed reproducibility)
+    - Verify exactly `pelletCount` power pellets exist in a freshly generated maze
     - Verify all tunnel exit tiles have a valid paired entry tile
-    - Verify the maze parser throws on malformed input
-    - _Requirements: 3.1, 4.1, 1.4_
+    - Verify `getMazeSnapshot()` returns a `MazeSnapshot` with non-null `seed`, `kiroStart`, `ghostHouseBounds`, `tunnelPairs`, and `powerPelletPositions`
+    - _Requirements: 11.1, 11.2, 3.1, 4.1, 1.4_
+
+  - [ ]* 2.4 Write property test for maze connectivity (Property 22)
+    - **Property 22: Maze connectivity**
+    - For any valid seed and complexity in `[0.0, 1.0]`, run `generateMaze` and perform a flood-fill from `kiroStart`; assert every navigable tile (`dot`, `power-pellet`, `empty`) is reached
+    - **Validates: Requirements 11.3**
+
+  - [ ]* 2.5 Write property test for theme-geometry independence (Property 23)
+    - **Property 23: Theme-geometry independence**
+    - For any two distinct themes applied to the same `MazeLayout`, assert the `tiles` array is identical for both; only rendering assets differ
+    - **Validates: Requirements 11.4**
 
 - [ ] 3. Implement the Kiro entity and MovementSystem
   - [ ] 3.1 Implement `Kiro.ts` with `KiroState` and initialization logic
@@ -163,10 +179,11 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - _Requirements: 6.1, 6.2, 6.3, 7.3_
 
   - [ ] 7.2 Implement level progression and difficulty scaling in `GameCore.ts`
-    - On level increment: restore all dots/pellets, increase enemy speed by 5% (capped at 150%), increase Kiro speed by 2% (capped at 120%), shorten ghost release timers
+    - On level increment: call `generateMaze()` with a new seed (`Date.now() & 0xFFFFFFFF`) and the updated complexity value `min(1.0, (level - 1) / 9)` to produce a fresh procedural maze; do not restore a fixed dot/pellet layout
+    - Increase enemy speed by 5% (capped at 150%), increase Kiro speed by 2% (capped at 120%), shorten ghost release timers
     - Preserve score and lives across level transitions
     - Apply progressive Chase/Scatter timing adjustments at higher levels
-    - _Requirements: 7.1, 7.2, 7.4, 3.4_
+    - _Requirements: 7.1, 7.2, 7.4, 3.4, 11.2_
 
   - [ ]* 7.3 Write property test for score/lives preserved across levels (Property 19)
     - **Property 19: Score and lives are preserved across level transitions**
@@ -284,6 +301,8 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
 - Each task references specific requirements for traceability
 - The Game Core (`core/`) must have zero imports of browser, DOM, or Android APIs at all times — verify with a CI lint rule
 - Property tests use `fast-check` and run a minimum of 100 iterations each
+- The maze seed is exposed in `GameSnapshot.maze.seed` for full reproducibility; recording the seed lets any session be re-simulated from the same starting maze
+- Placeholder maze layouts (simple open grids with walls only on the border) can be used in early rendering tasks (11, 12, 13) before the full DFS generator is implemented; swap in the real `MazeGenerator` when Task 2 is complete
 - Sprite assets for Halloween theme should be sourced/created before task 11; placeholder colored rectangles can be used earlier for rendering verification
 - The Android Frontend placeholder (`android/`) requires no code in this workflow; it is scaffolded in task 1
 
@@ -294,7 +313,7 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
   "waves": [
     { "id": 0, "tasks": ["1"] },
     { "id": 1, "tasks": ["2.1"] },
-    { "id": 2, "tasks": ["2.2", "2.3"] },
+    { "id": 2, "tasks": ["2.2", "2.3", "2.4", "2.5"] },
     { "id": 3, "tasks": ["3.1"] },
     { "id": 4, "tasks": ["3.2"] },
     { "id": 5, "tasks": ["3.3", "3.4", "3.5", "4.1"] },
