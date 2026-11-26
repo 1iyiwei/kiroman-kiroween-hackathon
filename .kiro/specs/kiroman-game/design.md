@@ -111,6 +111,11 @@ export interface MazeSnapshot {
   width: number;        // tiles
   height: number;       // tiles
   tiles: TileState[][];
+  seed: number;         // seed used to generate this layout (for reproducibility)
+  kiroStart: { x: number; y: number };
+  ghostHouseBounds: { x: number; y: number; width: number; height: number };
+  powerPelletPositions: { x: number; y: number }[];
+  tunnelPairs: [{ x: number; y: number }, { x: number; y: number }][];
 }
 
 export type TileState = 'wall' | 'dot' | 'power-pellet' | 'empty' | 'ghost-house';
@@ -155,7 +160,7 @@ The state machine is a discriminated union. The `tick()` function dispatches on 
 
 ### 3. Maze
 
-The maze is a fixed 28×31 tile grid (matching classic Pac-Man proportions). Tile types:
+The maze is a 28×31 tile grid (matching classic Pac-Man proportions), procedurally generated each session using a seeded algorithm. Tile types:
 
 | Type | Description |
 |------|-------------|
@@ -165,9 +170,68 @@ The maze is a fixed 28×31 tile grid (matching classic Pac-Man proportions). Til
 | `empty` | Navigable, nothing to collect |
 | `ghost-house` | The respawn enclosure; only enemies traverse it |
 
-Tunnel tiles are `empty` tiles at the left and right edges that are paired: entering one exits the other side.
+Tunnel tiles are `empty` tiles at the left and right edges (row 14, columns 0 and 27) that are paired: entering one exits the other side.
 
-The maze layout is defined as a compact string constant and parsed once at startup. This ensures the same layout across both frontends.
+#### 3a. MazeGenerator Interface
+
+```typescript
+export interface MazeGeneratorOptions {
+  seed: number;        // 32-bit integer
+  cols: number;        // always 28
+  rows: number;        // always 31
+  complexity: number;  // 0.0–1.0
+  pelletCount: number;
+}
+
+export function generateMaze(options: MazeGeneratorOptions): MazeLayout;
+
+export interface MazeLayout {
+  tiles: TileType[][];
+  tunnelPairs: [{ x: number; y: number }, { x: number; y: number }][];
+  kiroStart: { x: number; y: number };
+  ghostHouseBounds: { x: number; y: number; width: number; height: number };
+  powerPelletPositions: { x: number; y: number }[];
+  seed: number;
+}
+```
+
+`MazeLayout` is included verbatim in every `GameSnapshot.maze`, so both the Web Frontend and the Android Frontend render from the same source of truth without independent maze state.
+
+#### 3b. Generation Algorithm
+
+**Algorithm**: Recursive backtracking (depth-first search) with left-right symmetry enforcement.
+
+Only the left half of the grid (columns 0–13) is generated; the right half (columns 14–27) is mirrored horizontally. This guarantees the classic Pac-Man bilateral symmetry while keeping generation logic simple and deterministic.
+
+**Steps**:
+1. Fill the entire grid with `wall` tiles.
+2. Start a DFS from the cell nearest to Kiro's start tile on the left half.
+3. At each step, the DFS carves a path to a randomly chosen unvisited neighbour (using the seeded PRNG). The wall-density probability at each carve decision is `1.0 - complexity`, so at `complexity = 0.0` almost every carve succeeds (open maze) and at `complexity = 1.0` carving is suppressed more aggressively (dense walls).
+4. After DFS completes, mirror the left half to the right half.
+5. Stamp the fixed anchors (see §3c) over the generated grid, overwriting whatever the DFS produced in those cells.
+6. Run the connectivity check (see §3d). If it fails, derive a new seed (`seed = seed ^ 0xDEADBEEF + attempt`) and restart from step 1. At most 10 attempts are made before falling back to `complexity = 0.0`.
+
+**Seeding**: The seed is a 32-bit unsigned integer. At game start it is derived from `Date.now() & 0xFFFFFFFF`. For testing, any integer seed can be injected via `MazeGeneratorOptions`. The seed is stored in `MazeLayout.seed` and echoed in `GameSnapshot` for full reproducibility.
+
+**Complexity formula**: `mazeComplexity = min(1.0, (level - 1) / 9)`. This maps level 1 → 0.0 (most open) and level 10+ → 1.0 (densest walls).
+
+#### 3c. Fixed Anchors
+
+The generator stamps these cells unconditionally after the DFS pass, regardless of `complexity`:
+
+| Anchor | Tiles | Position |
+|--------|-------|----------|
+| Ghost House enclosure | `ghost-house` interior + `wall` border | Columns 12–15, rows 13–14 |
+| Left tunnel exit | `empty` | Row 14, column 0 |
+| Right tunnel exit | `empty` | Row 14, column 27 |
+| Kiro start | `empty` | Column 13, row 23 |
+| Power pellet candidates | `empty` (positions recorded in `powerPelletPositions`) | Four quadrant corners of the navigable area |
+
+Power pellet positions are selected from navigable tiles within the four quadrant corners of the generated open area. `pelletCount` determines how many are chosen; tiles are ranked by isolation (distance from the nearest wall intersection) and the top `pelletCount` candidates are used.
+
+#### 3d. Connectivity Guarantee
+
+After generation and anchor stamping, `generateMaze` runs a flood-fill starting from `kiroStart`. Any navigable tile (`dot`, `power-pellet`, `empty`) not reached by the flood-fill is converted to `wall`. This eliminates isolated pockets and guarantees every navigable tile is reachable from Kiro's starting position.
 
 ### 4. Kiro Entity
 
@@ -611,6 +675,20 @@ window.addEventListener('resize', resize);
 **Validates: Requirements 10.1, 10.2, 10.3**
 
 
+### Property 22: Maze connectivity
+
+*For any* valid seed and complexity level, every navigable tile (dot, power-pellet, or empty) in the generated maze SHALL be reachable from Kiro's start tile via flood-fill through adjacent navigable tiles; no navigable tile is isolated.
+
+**Validates: Requirements 11.3**
+
+---
+
+### Property 23: Theme-geometry independence
+
+*For any* two distinct themes applied to the same `MazeLayout`, the `tiles` array (wall/path layout) SHALL be identical for both themes; only the visual assets (textures, colors, decorations) applied during rendering differ between themes.
+
+**Validates: Requirements 11.4**
+
 ---
 
 ## Testing Strategy
@@ -621,7 +699,7 @@ Unit tests cover specific scenarios, initialization checks, and edge conditions 
 
 - **Initial state**: Kiro starts with 3 lives, score 0, level 1, Halloween theme active.
 - **Four enemy personalities**: Each of the four enemy entities has a distinct `id` and AI personality type.
-- **Initial power pellet count**: Exactly 4 power pellets exist in a freshly loaded maze.
+- **Initial power pellet count**: Exactly N+L power pellets exist in a freshly generated maze at level L.
 - **Chase/Scatter mode timing**: Driving the game clock forward verifies enemy mode transitions at the specified phase boundaries.
 - **Death sequence**: After a collision with lives > 0, the game enters `dying` state and positions reset after 2 seconds of simulated time.
 - **Level transition announcement**: After all dots are cleared, the snapshot overlay message contains the new level number.
@@ -629,6 +707,8 @@ Unit tests cover specific scenarios, initialization checks, and edge conditions 
 - **HUD theme name**: The `hud.theme` field in the snapshot equals the active theme's `id`.
 - **Game Over overlay**: When in `game-over` state, `hud.overlayMessage` is non-null and contains the final score and level.
 - **Level clear**: Collecting all dots and pellets in a minimal test maze transitions the state from `playing` to `level-transition`.
+- **Maze snapshot exposed**: After `reset()` + `tick()`, the returned `GameSnapshot.maze` contains a valid `MazeLayout` with `seed`, `kiroStart`, `ghostHouseBounds`, `tunnelPairs`, and `powerPelletPositions` fields.
+- **Seed reproducibility**: Calling `generateMaze` twice with the same seed and options produces byte-identical `tiles` arrays.
 
 ### Property Tests (Universal)
 
@@ -657,3 +737,5 @@ Property tests verify invariants that must hold for all valid inputs. Each test 
 | 19 — Score/lives preserved across levels | Values unchanged by level transition | Random score/lives pairs |
 | 20 — Swipe direction mapping | Correct direction from swipe geometry | Random dx/dy vectors |
 | 21 — HUD reflects changes in same tick | Snapshot HUD updated same tick | Random scoring/life/level events |
+| 22 — Maze connectivity | Every navigable tile reachable from kiroStart | Random seeds, complexity levels 0.0–1.0 |
+| 23 — Theme-geometry independence | tiles[][] identical across all themes for same MazeLayout | All theme pairs, random MazeLayouts |

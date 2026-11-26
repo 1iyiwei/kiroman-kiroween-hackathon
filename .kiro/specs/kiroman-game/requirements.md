@@ -7,16 +7,16 @@ Kiroman is a cross-platform game based on classic Pac-Man with a role reversal: 
 ## Glossary
 
 - **Kiro**: The player-controlled protagonist character, visually represented as the animated Kiro "K" logo mark.
-- **PacMan Enemy**: An antagonist character modeled after classic Pac-Man; there are four PacMan Enemies active per level.
+- **PacMan Enemy**: An antagonist character modeled after classic Pac-Man; there are multiple PacMan Enemies active per level, and the number of enemies increases as the level becomes more difficult.
 - **Dot**: A collectible item placed throughout the maze that awards points when collected by Kiro.
-- **Power Pellet**: A special collectible item placed at four corners of the maze; consuming one activates Frightened Mode for all PacMan Enemies.
-- **Frightened Mode**: A temporary state in which PacMan Enemies become vulnerable, turn into holiday-themed food items visually, slow down, and can be eaten by Kiro for bonus points.
-- **Eaten State**: The state of a PacMan Enemy after Kiro consumes it during Frightened Mode; the enemy returns to the Ghost House as an invisible floating eyes sprite.
+- **Power Pellet**: A special collectible item placed at various places of the maze; consuming one activates Frightened Mode for all PacMan Enemies. The number of pellets decreases as the level becomes more difficult.
+- **Frightened Mode**: A temporary state in which PacMan Enemies become vulnerable, turn into holiday-themed food items visually, slow down, and can be captured (in a ghost style) by Kiro for bonus points.
+- **Eaten State**: The state of a PacMan Enemy after Kiro consumes it during Frightened Mode; the enemy returns to the Ghost House as an invisible floating mouth sprite.
 - **Ghost House**: The central enclosure in the maze where PacMan Enemies respawn and exit from.
-- **Maze**: The 2D top-down grid-based play area containing walls, Dots, Power Pellets, Kiro's starting position, and the Ghost House.
+- **Maze**: The 2D top-down grid-based play area containing walls, Dots, Power Pellets, Kiro's starting position, and the Ghost House. The maze layout is procedurally generated each session using a seeded algorithm; the same seed always produces the same layout, and different seeds produce different layouts.
 - **Life**: One of Kiro's available attempts; Kiro loses a life when touched by a non-frightened PacMan Enemy.
 - **Score**: The cumulative point total earned by collecting Dots, Power Pellets, and eating PacMan Enemies.
-- **Level**: A completed playthrough of the Maze (all Dots and Power Pellets collected); advancing to the next level increases PacMan Enemy speed and reduces Frightened Mode duration.
+- **Level**: A completed playthrough of the Maze (all Dots and Power Pellets collected); advancing to the next level increases PacMan Enemy speed and reduces Frightened Mode duration and the number of power pellets.
 - **Theme**: A holiday skin set that replaces all visual assets — Kiro costume, PacMan Enemy appearance, Maze decoration, Dot appearance, Power Pellet appearance, and food items — without altering game logic.
 - **Theme Registry**: The runtime component that maps a Theme identifier to its asset set.
 - **Game Core**: The TypeScript module encapsulating all game logic (movement, collision, scoring, AI, state machine) with no dependency on any rendering or platform API.
@@ -44,11 +44,11 @@ Kiroman is a cross-platform game based on classic Pac-Man with a role reversal: 
 
 ### Requirement 2: PacMan Enemies
 
-**User Story:** As a player, I want to face four PacMan Enemy characters that actively pursue me through the maze, so that the game provides the same tension as classic Pac-Man ghosts.
+**User Story:** As a player, I want to face multiple PacMan Enemy characters that actively pursue me through the maze, so that the game provides the same tension as classic Pac-Man ghosts. The number of enemies per level is a configurable parameter, with a default of 4 enemies at the first and easist level and increases by 1 for each subsequent level up to a maximum of 8 enemies at level 5.
 
 #### Acceptance Criteria
 
-1. THE Game Core SHALL maintain exactly four PacMan Enemy entities per Level.
+1. THE Game Core SHALL maintain exactly N+L PacMan Enemy entities at Level L (starting from 1), with N default to 3.
 2. THE Game Core SHALL implement four distinct AI personalities for the PacMan Enemies, equivalent in behavior to the Blinky (direct chase), Pinky (ambush ahead of Kiro), Inky (flanking), and Clyde (scatter/close-chase) archetypes from classic Pac-Man.
 3. WHEN a Level begins, THE Game Core SHALL release PacMan Enemies from the Ghost House according to a fixed timing schedule that becomes progressively faster with each Level.
 4. WHILE a PacMan Enemy is in normal state, THE Game Core SHALL alternate the enemy between Chase mode and Scatter mode according to the classic Pac-Man timing table.
@@ -76,11 +76,11 @@ Kiroman is a cross-platform game based on classic Pac-Man with a role reversal: 
 
 #### Acceptance Criteria
 
-1. THE Game Core SHALL place exactly 4 Power Pellets in the Maze per Level, one near each corner.
+1. THE Game Core SHALL place exactly N+L Power Pellets in the Maze at Level L, randomly but uniformly distributed. N defaults to 3.
 2. WHEN Kiro collects a Power Pellet, THE Game Core SHALL set all active PacMan Enemies to Frightened Mode for a duration of 7 seconds at Level 1, decreasing by 0.5 seconds per Level to a minimum of 2 seconds.
 3. WHILE a PacMan Enemy is in Frightened Mode, THE Web Frontend SHALL render the enemy as the holiday-themed food item sprite defined by the active Theme.
 4. WHILE a PacMan Enemy is in Frightened Mode, THE Game Core SHALL reduce the enemy's movement speed to 50% of its normal speed.
-5. WHEN Kiro's tile overlaps a PacMan Enemy in Frightened Mode, THE Game Core SHALL set the enemy to Eaten State, award bonus points (200 for the first, 400 for the second, 800 for the third, 1600 for the fourth in one Power Pellet activation), and begin returning the enemy to the Ghost House.
+5. WHEN Kiro's tile overlaps a PacMan Enemy in Frightened Mode, THE Game Core SHALL set the enemy to Eaten State, award bonus points (200 for the first, 400 for the second, 800 for the third, 1600 for the fourth, etc. in one Power Pellet activation), and begin returning the enemy to the Ghost House.
 6. WHEN the Frightened Mode timer expires, THE Game Core SHALL return all remaining frightened PacMan Enemies to their prior mode (Chase or Scatter).
 7. WHEN a second Power Pellet is collected while Frightened Mode is active, THE Game Core SHALL reset the Frightened Mode timer to its full duration for the current Level.
 
@@ -166,3 +166,18 @@ Kiroman is a cross-platform game based on classic Pac-Man with a role reversal: 
 3. THE HUD SHALL display the current Level number, updated within one rendered frame of a Level transition.
 4. THE HUD SHALL display the name of the active Theme.
 5. WHEN the game is in a paused or start-screen state, THE Web Frontend SHALL overlay a message indicating the game state and the input required to proceed.
+
+---
+
+### Requirement 11: Maze Generation
+
+**User Story:** As a player, I want each game session to present a unique, navigable maze that gets harder over levels, so that the game stays fresh and challenging across repeated plays.
+
+#### Acceptance Criteria
+
+1. THE Game Core SHALL generate a unique maze layout for each new game session using a seeded procedural algorithm, ensuring no two runs produce the same layout when different seeds are used.
+2. THE generated maze SHALL always be a 28×31 tile grid maintaining left-right symmetry, a fixed Ghost House enclosure in the center (columns 12–15, rows 13–14), two tunnel exits (one on each horizontal edge at row 14), and Kiro's starting position below the Ghost House (column 13, row 23).
+3. AS the level number increases, THE maze generator SHALL increase maze complexity (more wall segments, narrower corridors, reduced open space) parameterized by the level number via the formula `min(1.0, (level - 1) / 9)`, within bounds that guarantee full maze connectivity — every navigable tile is reachable from every other navigable tile.
+4. THE maze geometry (wall/path tile layout) SHALL be independent of the active Theme; the Theme SHALL only control the visual assets applied to each tile type (wall texture, floor color, decorations), not which tiles are walls or paths.
+5. THE Game Core SHALL expose the generated maze layout as part of the GameSnapshot so both the Web Frontend and Android Frontend can render it without maintaining independent maze state.
+6. Power Pellet positions SHALL be chosen by the maze generator (not hardcoded), placed in navigable corner-like regions of the generated maze, with count determined by the current level formula.
