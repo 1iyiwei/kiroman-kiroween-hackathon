@@ -1,0 +1,326 @@
+# Implementation Plan: Kiroman Game
+
+## Overview
+
+Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core and a Web Frontend (HTML5 Canvas). The core handles all game logic, state machine, AI, scoring, and theming with zero platform dependencies. The web layer handles rendering, input, and the game loop. Build incrementally: types and interfaces first, then core systems, then enemies, then web rendering, and finally wiring everything together.
+
+## Tasks
+
+- [ ] 1. Initialize project structure, tooling, and core type definitions
+  - Create the monorepo directory layout: `core/`, `web/`, `android/` (placeholder)
+  - Initialize `package.json` with TypeScript, Vite (or esbuild), and fast-check as dependencies
+  - Configure `tsconfig.json` with strict mode and path aliases for `@core`
+  - Define all shared TypeScript types and interfaces: `Direction`, `InputEvent`, `GameSnapshot`, `EntitySnapshot`, `EnemySnapshot`, `MazeSnapshot`, `TileState`, `HUDSnapshot`, `ScoreEvent`, and `IGameCore` as specified in the design
+  - Define `GameConfig` constants (`TILE_SIZE`, `MAZE_COLS`, `MAZE_ROWS`, all speed/score/timing constants)
+  - _Requirements: 9.1, 9.2, 9.5_
+
+- [ ] 2. Implement the Maze module
+  - [ ] 2.1 Implement `Maze.ts` with the 28×31 tile grid layout
+    - Define the maze layout as a compact string constant encoding all walls, dots, power pellets, ghost-house tiles, Kiro's start, and tunnel pairs
+    - Implement the maze parser that converts the string to a `TileState[][]` grid
+    - Implement tunnel pair mapping (left-edge ↔ right-edge tile lookup)
+    - Implement `getMazeSnapshot()` to produce `MazeSnapshot`
+    - Throw a descriptive `Error` on any unexpected character during parsing
+    - _Requirements: 3.1, 4.1, 1.4_
+
+  - [ ]* 2.2 Write property test for initial dot coverage (Property 6)
+    - **Property 6: Initial dot coverage**
+    - **Validates: Requirements 3.1**
+
+  - [ ]* 2.3 Write unit tests for the Maze module
+    - Verify exactly 4 power pellets exist in a fresh maze
+    - Verify all tunnel exit tiles have a valid paired entry tile
+    - Verify the maze parser throws on malformed input
+    - _Requirements: 3.1, 4.1, 1.4_
+
+- [ ] 3. Implement the Kiro entity and MovementSystem
+  - [ ] 3.1 Implement `Kiro.ts` with `KiroState` and initialization logic
+    - Initialize with 3 lives, speed from `BASE_KIRO_SPEED`, at the designated start tile
+    - Implement animation frame cycling at ≥ 12 FPS equivalent timer
+    - Implement `getEntitySnapshot()` to produce `EntitySnapshot` with interpolated pixel positions
+    - _Requirements: 1.1, 1.3, 1.5_
+
+  - [ ] 3.2 Implement `MovementSystem.ts` for Kiro movement
+    - Implement direction queuing (bounded queue of 2; newest overwrites oldest)
+    - Implement tile-boundary movement with sub-tile pixel interpolation
+    - Apply queued direction at tile center if the target tile is passable; otherwise continue current direction
+    - Stop movement if the next tile in the current direction is a wall
+    - Implement tunnel wraparound by swapping to the paired tunnel tile
+    - _Requirements: 1.2, 1.4_
+
+  - [ ]* 3.3 Write property test for direction at tile boundary (Property 1)
+    - **Property 1: Direction is applied at the next tile boundary**
+    - **Validates: Requirements 1.2**
+
+  - [ ]* 3.4 Write property test for tunnel wraparound (Property 2)
+    - **Property 2: Tunnel wraparound is symmetric**
+    - **Validates: Requirements 1.4**
+
+  - [ ]* 3.5 Write property tests for Kiro speed formula (Property 18)
+    - **Property 18: Kiro speed coefficient follows the level formula**
+    - **Validates: Requirements 7.2**
+
+- [ ] 4. Implement PacMan Enemy entities and AI personalities
+  - [ ] 4.1 Implement `PacManEnemy.ts` with `EnemyState` and initialization logic
+    - Initialize all four enemies inside the Ghost House with their respective IDs, release timers, and mode `scatter`
+    - Implement `getEnemySnapshot()` returning `EnemySnapshot` with mode and frightened timer
+    - Implement the `EnemyPersonality` interface (strategy pattern with `getTargetTile`)
+    - _Requirements: 2.1, 2.2_
+
+  - [ ] 4.2 Implement `EnemyPersonalities.ts` with Blinky, Pinky, Inky, and Clyde AI
+    - Blinky: target = Kiro's current tile
+    - Pinky: target = 4 tiles ahead of Kiro's direction
+    - Inky: target = reflect Blinky's position through the point 2 tiles ahead of Kiro
+    - Clyde: target = Kiro's tile if distance > 8 tiles; own scatter corner otherwise
+    - _Requirements: 2.2_
+
+  - [ ] 4.3 Extend `MovementSystem.ts` for enemy movement with greedy pathfinding
+    - At each intersection, pick the neighbor tile minimizing Euclidean distance to target tile
+    - Exclude the tile the enemy came from (no reversals except on mode change)
+    - Handle Ghost House exit movement along the fixed exit path
+    - Implement the Chase/Scatter mode timing table (8-phase schedule from the design)
+    - Implement progressive ghost release from the Ghost House per the level-dependent schedule
+    - _Requirements: 2.2, 2.3, 2.4_
+
+  - [ ]* 4.4 Write property test for exactly four enemies per level (Property 3)
+    - **Property 3: Exactly four enemies per level**
+    - **Validates: Requirements 2.1**
+
+  - [ ]* 4.5 Write property test for ghost release interval non-increasing (Property 4)
+    - **Property 4: Ghost release interval is non-increasing across levels**
+    - **Validates: Requirements 2.3**
+
+  - [ ]* 4.6 Write property tests for enemy speed formula (Property 17)
+    - **Property 17: Enemy speed coefficient follows the level formula**
+    - **Validates: Requirements 7.1**
+
+- [ ] 5. Checkpoint — Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [ ] 6. Implement CollisionSystem, ScoringSystem, and FrightenedSystem
+  - [ ] 6.1 Implement `CollisionSystem.ts`
+    - Tile-overlap detection between Kiro and each enemy after every tick
+    - On overlap with frightened enemy: trigger eat sequence (award combo points, set enemy to `eaten` state)
+    - On overlap with chase/scatter enemy: trigger death sequence (decrement lives, enter `dying` state, reset positions after 2 s)
+    - Tile-under-Kiro detection for dot and power pellet collection
+    - _Requirements: 2.5, 3.2, 3.3, 4.5_
+
+  - [ ]* 6.2 Write property test for collision decrements lives (Property 5)
+    - **Property 5: Collision with non-frightened enemy decrements lives**
+    - **Validates: Requirements 2.5**
+
+  - [ ]* 6.3 Write property test for dot collection (Property 7)
+    - **Property 7: Dot collection awards correct points**
+    - **Validates: Requirements 3.2**
+
+  - [ ]* 6.4 Write property test for power pellet collection (Property 8)
+    - **Property 8: Power Pellet collection awards correct points**
+    - **Validates: Requirements 3.3**
+
+  - [ ] 6.5 Implement `ScoringSystem.ts`
+    - Track cumulative score with combo counter reset on each new power pellet activation
+    - Award combo points `[200, 400, 800, 1600]` for successive enemy eats within one activation
+    - Award bonus life at first crossing of 10,000 points (flag ensures one-time award per session)
+    - Emit `ScoreEvent` entries in a `pendingEvents` array on the snapshot
+    - _Requirements: 3.2, 3.3, 3.5, 4.5_
+
+  - [ ]* 6.6 Write property test for bonus life awarded exactly once (Property 9)
+    - **Property 9: Bonus life is awarded exactly once per threshold crossing**
+    - **Validates: Requirements 3.5**
+
+  - [ ]* 6.7 Write property test for eat-enemy bonus doubling (Property 12)
+    - **Property 12: Eat-enemy bonus points follow the doubling sequence**
+    - **Validates: Requirements 4.5**
+
+  - [ ] 6.8 Implement `FrightenedSystem.ts`
+    - On power pellet: set all non-eaten enemies to `frightened`, reset `frightenedTimer` to level-appropriate duration `max(2.0, 7.0 - 0.5 × (L-1))`
+    - On second power pellet while active: reset all frightened timers to full duration
+    - Each tick: decrement frightened timers; restore `priorMode` when timer reaches 0
+    - Set speed multiplier to 0.5 on frightened entry; restore on exit
+    - _Requirements: 4.2, 4.4, 4.6, 4.7_
+
+  - [ ]* 6.9 Write property test for frightened duration formula (Property 10)
+    - **Property 10: Frightened Mode duration follows the level formula**
+    - **Validates: Requirements 4.2**
+
+  - [ ]* 6.10 Write property test for frightened speed (Property 11)
+    - **Property 11: Frightened enemy speed is 50% of normal**
+    - **Validates: Requirements 4.4**
+
+  - [ ]* 6.11 Write property test for prior mode restored after frightened (Property 13)
+    - **Property 13: Prior mode is restored after Frightened Mode expires**
+    - **Validates: Requirements 4.6**
+
+  - [ ]* 6.12 Write property test for second pellet resetting the timer (Property 14)
+    - **Property 14: Second Power Pellet resets frightened timer to full duration**
+    - **Validates: Requirements 4.7**
+
+- [ ] 7. Implement Game State Machine and Level Progression
+  - [ ] 7.1 Implement `GameState.ts` state machine
+    - Implement the discriminated union of states: `start`, `playing`, `paused`, `dying`, `level-transition`, `game-over`
+    - Implement all legal transitions from the design (space to start, all-dots to level-transition, collision to dying/game-over, restart to start)
+    - Track dying timer (2 s) and level-transition timer (2 s); emit overlay messages on `HUDSnapshot`
+    - _Requirements: 6.1, 6.2, 6.3, 7.3_
+
+  - [ ] 7.2 Implement level progression and difficulty scaling in `GameCore.ts`
+    - On level increment: restore all dots/pellets, increase enemy speed by 5% (capped at 150%), increase Kiro speed by 2% (capped at 120%), shorten ghost release timers
+    - Preserve score and lives across level transitions
+    - Apply progressive Chase/Scatter timing adjustments at higher levels
+    - _Requirements: 7.1, 7.2, 7.4, 3.4_
+
+  - [ ]* 7.3 Write property test for score/lives preserved across levels (Property 19)
+    - **Property 19: Score and lives are preserved across level transitions**
+    - **Validates: Requirements 7.4**
+
+  - [ ]* 7.4 Write property test for Game Over after N deaths (Property 16)
+    - **Property 16: Game Over is reached after all lives are exhausted**
+    - **Validates: Requirements 6.1**
+
+  - [ ]* 7.5 Write unit tests for the state machine
+    - Verify initial state is `start` with 3 lives, score 0, level 1
+    - Verify death sequence: collision → `dying` → positions reset → `playing` after 2 s
+    - Verify level clear: all dots collected → `level-transition` with overlay message → `playing`
+    - Verify Game Over overlay message contains final score and level
+    - _Requirements: 6.1, 6.2, 6.3, 7.3_
+
+- [ ] 8. Implement the Theme Registry and Halloween theme
+  - [ ] 8.1 Implement `ThemeRegistry.ts` with `Theme` and `ThemeAssets` interfaces
+    - Implement `register()`, `getActive()`, `setActive()` (logs warning and falls back on unknown ID), `list()`
+    - _Requirements: 5.1, 5.5_
+
+  - [ ] 8.2 Implement `halloween.ts` with the full Halloween asset set
+    - Define sprite sheet paths/keys for Kiro (Halloween costume), four enemy normals, frightened food items (candy corn, ghost-shaped cookie, pumpkin candy, spider candy), maze tile set, dot, power pellet, and background color
+    - Register as the default theme with id `'halloween'`
+    - _Requirements: 5.2_
+
+  - [ ] 8.3 Implement `thanksgiving.ts` and `christmas.ts` as complete stubs
+    - Pre-declare all required `ThemeAssets` keys with placeholder asset paths
+    - Register both themes in `ThemeRegistry` so `setTheme('thanksgiving')` and `setTheme('christmas')` are valid without code changes
+    - _Requirements: 5.3, 5.4_
+
+  - [ ]* 8.4 Write property test for theme completeness (Property 15)
+    - **Property 15: Every registered theme has all required asset slots populated**
+    - **Validates: Requirements 5.3, 5.4**
+
+  - [ ]* 8.5 Write unit tests for the Theme Registry
+    - Verify `hud.theme` equals the active theme's `id`
+    - Verify fallback to current theme on unknown `setTheme()` call
+    - _Requirements: 5.6, 10.4_
+
+- [ ] 9. Assemble `GameCore.ts` — the public platform-agnostic API
+  - Wire together all systems: `MovementSystem`, `CollisionSystem`, `ScoringSystem`, `FrightenedSystem`, state machine, `Maze`, `Kiro`, all enemies, and `ThemeRegistry`
+  - Implement `sendInput(event)`: validate direction, enqueue (bounded queue of 2)
+  - Implement `tick(dt)`: guard on negative dt (throw); guard on zero (no-op); dispatch by state; return `GameSnapshot`
+  - Implement `reset()`: restore initial state for a new game session
+  - Implement `setTheme(id)`: delegate to `ThemeRegistry`
+  - Implement entity out-of-bounds clamping with debug log array on snapshot
+  - Confirm zero imports of any browser/DOM/Android API across all core files
+  - Export the public barrel from `core/index.ts`
+  - _Requirements: 9.1, 9.2, 9.3, 9.5_
+
+- [ ] 10. Checkpoint — Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [ ] 11. Implement the Web Frontend — Renderer
+  - [ ] 11.1 Create `web/index.html` and `web/main.ts` bootstrap
+    - Set up the HTML5 Canvas element with the correct aspect ratio
+    - Implement canvas scaling via the `resize()` function from the design (fills viewport, maintains aspect ratio)
+    - Pre-load all sprite sheets for the active theme before starting the game loop
+    - Implement the `requestAnimationFrame` game loop with 100 ms dt cap
+    - _Requirements: 8.1, 8.4, 8.5_
+
+  - [ ] 11.2 Implement `Renderer.ts` Canvas drawing
+    - Draw in the fixed order: background → maze tiles → dots → power pellets → enemies → Kiro → HUD
+    - Apply theme assets from the active `Theme` for all sprites (Kiro sprite with animation frame, enemy sprites switching between normal/food-item sheets based on mode, maze tile set, dot/pellet sprites)
+    - Render `Eaten` state enemies as invisible floating eyes sprite
+    - Render overlay messages (`overlayMessage` from `HUDSnapshot`) centered on the canvas
+    - _Requirements: 8.1, 4.3, 5.5_
+
+  - [ ] 11.3 Implement `HUD.ts` score/lives/level/theme overlay
+    - Render score updated within one rendered frame of any `ScoreEvent` in `pendingEvents`
+    - Render remaining lives as a row of Kiro sprite icons
+    - Render current level number and active theme name
+    - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5_
+
+- [ ] 12. Implement the Web Frontend — InputAdapter
+  - [ ] 12.1 Implement `InputAdapter.ts` for keyboard input
+    - Map `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `w`, `a`, `s`, `d` to `Direction`
+    - On `keydown`, call `core.sendInput({ type: 'direction', direction: dir })`
+    - _Requirements: 8.2_
+
+  - [ ] 12.2 Implement touch swipe input in `InputAdapter.ts`
+    - Track `touchstart` position; on `touchend`, compute dx/dy
+    - Emit direction input only when `Math.hypot(dx, dy) >= 20`
+    - Map swipe geometry to direction (|dx| ≥ |dy| → left/right; |dy| > |dx| → up/down)
+    - _Requirements: 8.3_
+
+  - [ ]* 12.3 Write property test for touch swipe direction mapping (Property 20)
+    - **Property 20: Touch swipe direction mapping is consistent with swipe geometry**
+    - **Validates: Requirements 8.3**
+
+  - [ ]* 12.4 Write unit tests for keyboard input mapping
+    - Simulate `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `w`, `a`, `s`, `d` keydown events
+    - Verify each produces the correct `Direction` in the core input queue
+    - _Requirements: 8.2_
+
+- [ ] 13. Wire the Web Frontend to the Game Core and validate HUD
+  - [ ] 13.1 Connect all web modules in `main.ts`
+    - Connect `InputAdapter`, `Renderer`, and `HUD` to the `GameCore` instance
+    - Confirm the game loop calls `core.tick(dt)` → `renderer.draw(snapshot, theme)` → `hud.update(snapshot.hud)` each frame
+    - Verify `hud.overlayMessage` renders correctly for `start`, `level-transition`, and `game-over` states
+    - Verify the start-screen and game-over screen display state name and required input to proceed
+    - _Requirements: 8.1, 8.5, 10.5_
+
+  - [ ]* 13.2 Write property test for HUD snapshot reflects same-tick updates (Property 21)
+    - **Property 21: HUD snapshot reflects state changes within the same tick**
+    - **Validates: Requirements 10.1, 10.2, 10.3**
+
+- [ ] 14. Final Checkpoint — Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+## Notes
+
+- Tasks marked with `*` are optional and can be skipped for a faster MVP
+- Each task references specific requirements for traceability
+- The Game Core (`core/`) must have zero imports of browser, DOM, or Android APIs at all times — verify with a CI lint rule
+- Property tests use `fast-check` and run a minimum of 100 iterations each
+- Sprite assets for Halloween theme should be sourced/created before task 11; placeholder colored rectangles can be used earlier for rendering verification
+- The Android Frontend placeholder (`android/`) requires no code in this workflow; it is scaffolded in task 1
+
+## Task Dependency Graph
+
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["1"] },
+    { "id": 1, "tasks": ["2.1"] },
+    { "id": 2, "tasks": ["2.2", "2.3"] },
+    { "id": 3, "tasks": ["3.1"] },
+    { "id": 4, "tasks": ["3.2"] },
+    { "id": 5, "tasks": ["3.3", "3.4", "3.5", "4.1"] },
+    { "id": 6, "tasks": ["4.2"] },
+    { "id": 7, "tasks": ["4.3"] },
+    { "id": 8, "tasks": ["4.4", "4.5", "4.6"] },
+    { "id": 9, "tasks": ["5"] },
+    { "id": 10, "tasks": ["6.1"] },
+    { "id": 11, "tasks": ["6.2", "6.3", "6.4", "6.5"] },
+    { "id": 12, "tasks": ["6.6", "6.7", "6.8"] },
+    { "id": 13, "tasks": ["6.9", "6.10", "6.11", "6.12"] },
+    { "id": 14, "tasks": ["7.1"] },
+    { "id": 15, "tasks": ["7.2"] },
+    { "id": 16, "tasks": ["7.3", "7.4", "7.5"] },
+    { "id": 17, "tasks": ["8.1"] },
+    { "id": 18, "tasks": ["8.2", "8.3"] },
+    { "id": 19, "tasks": ["8.4", "8.5"] },
+    { "id": 20, "tasks": ["9"] },
+    { "id": 21, "tasks": ["10"] },
+    { "id": 22, "tasks": ["11.1"] },
+    { "id": 23, "tasks": ["11.2", "11.3", "12.1"] },
+    { "id": 24, "tasks": ["12.2"] },
+    { "id": 25, "tasks": ["12.3", "12.4"] },
+    { "id": 26, "tasks": ["13.1"] },
+    { "id": 27, "tasks": ["13.2"] },
+    { "id": 28, "tasks": ["14"] }
+  ]
+}
+```
