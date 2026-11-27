@@ -1,0 +1,517 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Initialize project structure, tooling, and core type definitions": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735312692
+      },
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735318904
+      },
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795741121962
+      }
+    ],
+    "2.1 Implement `MazeGenerator.ts` with procedural generation": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735312796
+      },
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795741123788
+      },
+      {
+        "executionId": "4bd13aee-ef73-42e4-92af-74e849a1e624",
+        "chatSessionId": "sess_8de89079-f3a9-4fd1-a78f-af1a0b1e5846",
+        "timestamp": 1795741315871
+      },
+      {
+        "executionId": "4bd13aee-ef73-42e4-92af-74e849a1e624",
+        "chatSessionId": "sess_8de89079-f3a9-4fd1-a78f-af1a0b1e5846",
+        "timestamp": 1795741316005
+      },
+      {
+        "executionId": "4bd13aee-ef73-42e4-92af-74e849a1e624",
+        "chatSessionId": "sess_8de89079-f3a9-4fd1-a78f-af1a0b1e5846",
+        "timestamp": 1795741321014
+      },
+      {
+        "executionId": "4bd13aee-ef73-42e4-92af-74e849a1e624",
+        "chatSessionId": "sess_8de89079-f3a9-4fd1-a78f-af1a0b1e5846",
+        "timestamp": 1795741593587
+      }
+    ],
+    "3.1 Implement `Kiro.ts` with `KiroState` and initialization logic": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735312931
+      },
+      {
+        "executionId": "4bd13aee-ef73-42e4-92af-74e849a1e624",
+        "chatSessionId": "sess_8de89079-f3a9-4fd1-a78f-af1a0b1e5846",
+        "timestamp": 1795741597235
+      },
+      {
+        "executionId": "4bd13aee-ef73-42e4-92af-74e849a1e624",
+        "chatSessionId": "sess_8de89079-f3a9-4fd1-a78f-af1a0b1e5846",
+        "timestamp": 1795741638270
+      }
+    ],
+    "3.2 Implement `MovementSystem.ts` for Kiro movement": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735313068
+      },
+      {
+        "executionId": "4bd13aee-ef73-42e4-92af-74e849a1e624",
+        "chatSessionId": "sess_8de89079-f3a9-4fd1-a78f-af1a0b1e5846",
+        "timestamp": 1795741640102
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741688329
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741695934
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795742105477
+      }
+    ],
+    "4.1 Implement `PacManEnemy.ts` with `EnemyState` and initialization logic": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735313182
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741688470
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795742109188
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795742212624
+      }
+    ],
+    "4.2 Implement `EnemyPersonalities.ts` with Blinky, Pinky, Inky, and Clyde AI": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735313300
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741688595
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795742216200
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795742256915
+      }
+    ],
+    "4.3 Extend `MovementSystem.ts` for enemy movement with greedy pathfinding": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735313426
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741688718
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795742260448
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795743458656
+      }
+    ],
+    "5. Checkpoint — Ensure all tests pass": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735313601
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741688835
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795743462256
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795743480006
+      }
+    ],
+    "6.1 Implement `CollisionSystem.ts`": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735313725
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741688957
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795744404941
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795744729453
+      }
+    ],
+    "6.5 Implement `ScoringSystem.ts`": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735313836
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741689087
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795744734257
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795744794014
+      }
+    ],
+    "6.8 Implement `FrightenedSystem.ts`": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735313947
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741689221
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795744797720
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795744849885
+      }
+    ],
+    "7.1 Implement `GameState.ts` state machine": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735314059
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741689365
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795744855484
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795744948970
+      }
+    ],
+    "7.2 Implement level progression and difficulty scaling in `GameCore.ts`": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735314191
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741689479
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795744952672
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795745344847
+      }
+    ],
+    "8.1 Implement `ThemeRegistry.ts` with `Theme` and `ThemeAssets` interfaces": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735314297
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741689607
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795745348746
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795745375327
+      }
+    ],
+    "8.2 Implement `halloween.ts` with the full Halloween asset set": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735314432
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741689730
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795745378165
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795745420076
+      }
+    ],
+    "8.3 Implement `thanksgiving.ts` and `christmas.ts` as complete stubs": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735314568
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741689859
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795745379870
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795745421900
+      }
+    ],
+    "9. Assemble `GameCore.ts` — the public platform-agnostic API": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735314692
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741689990
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795745426884
+      }
+    ],
+    "10. Checkpoint — Ensure all tests pass": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735314819
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741690107
+      }
+    ],
+    "11.1 Create `web/index.html` and `web/main.ts` bootstrap": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735314923
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741690210
+      }
+    ],
+    "11.2 Implement `Renderer.ts` Canvas drawing": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735315053
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741690343
+      }
+    ],
+    "11.3 Implement `HUD.ts` score/lives/level/theme overlay": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735315201
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741690496
+      }
+    ],
+    "12.1 Implement `InputAdapter.ts` for keyboard input": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735315328
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741690605
+      }
+    ],
+    "12.2 Implement touch swipe input in `InputAdapter.ts`": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735315438
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741690722
+      }
+    ],
+    "13.1 Connect all web modules in `main.ts`": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735315542
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741690829
+      }
+    ],
+    "14. Final Checkpoint — Ensure all tests pass": [
+      {
+        "executionId": "a4bfd22f-1573-4f5f-bd74-eee82cbeac75",
+        "chatSessionId": "sess_85c8dda2-17ce-47fc-8d31-09e8f1535dfe",
+        "timestamp": 1795735315664
+      },
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795741690964
+      }
+    ],
+    "2. Implement the Maze Generator module": [
+      {
+        "executionId": "4bd13aee-ef73-42e4-92af-74e849a1e624",
+        "chatSessionId": "sess_8de89079-f3a9-4fd1-a78f-af1a0b1e5846",
+        "timestamp": 1795741593711
+      }
+    ],
+    "3. Implement the Kiro entity and MovementSystem": [
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795742105573
+      }
+    ],
+    "4. Implement PacMan Enemy entities and AI personalities": [
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795743458750
+      }
+    ],
+    "6. Implement CollisionSystem, ScoringSystem, and FrightenedSystem": [
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795744849966
+      }
+    ],
+    "7. Implement Game State Machine and Level Progression": [
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795745344971
+      }
+    ],
+    "8. Implement the Theme Registry and Halloween theme": [
+      {
+        "executionId": "f27f1bd6-16e5-4b92-8840-764667235678",
+        "chatSessionId": "sess_c18f9825-dc46-413f-98f8-0fc43ea7340b",
+        "timestamp": 1795745422027
+      }
+    ]
+  }
+}

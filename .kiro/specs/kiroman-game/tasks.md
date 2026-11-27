@@ -6,7 +6,7 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
 
 ## Tasks
 
-- [ ] 1. Initialize project structure, tooling, and core type definitions
+- [x] 1. Initialize project structure, tooling, and core type definitions
   - Create the monorepo directory layout: `core/`, `web/`, `android/` (placeholder)
   - Initialize `package.json` with TypeScript, Vite (or esbuild), and fast-check as dependencies
   - Configure `tsconfig.json` with strict mode and path aliases for `@core`
@@ -14,8 +14,8 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
   - Define `GameConfig` constants (`TILE_SIZE`, `MAZE_COLS`, `MAZE_ROWS`, all speed/score/timing constants)
   - _Requirements: 9.1, 9.2, 9.5_
 
-- [ ] 2. Implement the Maze Generator module
-  - [ ] 2.1 Implement `MazeGenerator.ts` with procedural generation
+- [x] 2. Implement the Maze Generator module
+  - [x] 2.1 Implement `MazeGenerator.ts` with procedural generation
     - Define `MazeGeneratorOptions` interface (`seed`, `cols`, `rows`, `complexity`, `pelletCount`) and `MazeLayout` interface (`tiles`, `tunnelPairs`, `kiroStart`, `ghostHouseBounds`, `powerPelletPositions`, `seed`) as specified in the design
     - Implement `generateMaze(options: MazeGeneratorOptions): MazeLayout` using recursive backtracking DFS on the left half (columns 0–13) of a 28×31 grid, then mirror to the right half (columns 14–27) for bilateral symmetry
     - Seed the PRNG with the provided 32-bit integer; at game start derive the seed from `Date.now() & 0xFFFFFFFF`; accept any injected integer seed for deterministic testing
@@ -49,14 +49,14 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - For any two distinct themes applied to the same `MazeLayout`, assert the `tiles` array is identical for both; only rendering assets differ
     - **Validates: Requirements 11.4**
 
-- [ ] 3. Implement the Kiro entity and MovementSystem
-  - [ ] 3.1 Implement `Kiro.ts` with `KiroState` and initialization logic
+- [x] 3. Implement the Kiro entity and MovementSystem
+  - [x] 3.1 Implement `Kiro.ts` with `KiroState` and initialization logic
     - Initialize with 3 lives, speed from `BASE_KIRO_SPEED`, at the designated start tile
     - Implement animation frame cycling at ≥ 12 FPS equivalent timer
     - Implement `getEntitySnapshot()` to produce `EntitySnapshot` with interpolated pixel positions
     - _Requirements: 1.1, 1.3, 1.5_
 
-  - [ ] 3.2 Implement `MovementSystem.ts` for Kiro movement
+  - [x] 3.2 Implement `MovementSystem.ts` for Kiro movement
     - Implement direction queuing (bounded queue of 2; newest overwrites oldest)
     - Implement tile-boundary movement with sub-tile pixel interpolation
     - Apply queued direction at tile center if the target tile is passable; otherwise continue current direction
@@ -76,21 +76,21 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - **Property 18: Kiro speed coefficient follows the level formula**
     - **Validates: Requirements 7.2**
 
-- [ ] 4. Implement PacMan Enemy entities and AI personalities
-  - [ ] 4.1 Implement `PacManEnemy.ts` with `EnemyState` and initialization logic
+- [x] 4. Implement PacMan Enemy entities and AI personalities
+  - [x] 4.1 Implement `PacManEnemy.ts` with `EnemyState` and initialization logic
     - Initialize all four enemies inside the Ghost House with their respective IDs, release timers, and mode `scatter`
     - Implement `getEnemySnapshot()` returning `EnemySnapshot` with mode and frightened timer
     - Implement the `EnemyPersonality` interface (strategy pattern with `getTargetTile`)
     - _Requirements: 2.1, 2.2_
 
-  - [ ] 4.2 Implement `EnemyPersonalities.ts` with Blinky, Pinky, Inky, and Clyde AI
+  - [x] 4.2 Implement `EnemyPersonalities.ts` with Blinky, Pinky, Inky, and Clyde AI
     - Blinky: target = Kiro's current tile
     - Pinky: target = 4 tiles ahead of Kiro's direction
     - Inky: target = reflect Blinky's position through the point 2 tiles ahead of Kiro
     - Clyde: target = Kiro's tile if distance > 8 tiles; own scatter corner otherwise
     - _Requirements: 2.2_
 
-  - [ ] 4.3 Extend `MovementSystem.ts` for enemy movement with greedy pathfinding
+  - [x] 4.3 Extend `MovementSystem.ts` for enemy movement with greedy pathfinding
     - At each intersection, pick the neighbor tile minimizing Euclidean distance to target tile
     - Exclude the tile the enemy came from (no reversals except on mode change)
     - Handle Ghost House exit movement along the fixed exit path
@@ -110,11 +110,11 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - **Property 17: Enemy speed coefficient follows the level formula**
     - **Validates: Requirements 7.1**
 
-- [ ] 5. Checkpoint — Ensure all tests pass
+- [x] 5. Checkpoint — Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 6. Implement CollisionSystem, ScoringSystem, and FrightenedSystem
-  - [ ] 6.1 Implement `CollisionSystem.ts`
+- [x] 6. Implement CollisionSystem, ScoringSystem, and FrightenedSystem
+  - [x] 6.1 Implement `CollisionSystem.ts`
     - Tile-overlap detection between Kiro and each enemy after every tick
     - On overlap with frightened enemy: trigger eat sequence (award combo points, set enemy to `eaten` state)
     - On overlap with chase/scatter enemy: trigger death sequence (decrement lives, enter `dying` state, reset positions after 2 s)
@@ -133,7 +133,7 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - **Property 8: Power Pellet collection awards correct points**
     - **Validates: Requirements 3.3**
 
-  - [ ] 6.5 Implement `ScoringSystem.ts`
+  - [x] 6.5 Implement `ScoringSystem.ts`
     - Track cumulative score with combo counter reset on each new power pellet activation
     - Award combo points `[200, 400, 800, 1600]` for successive enemy eats within one activation
     - Award bonus life at first crossing of 10,000 points (flag ensures one-time award per session)
@@ -148,7 +148,7 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - **Property 12: Eat-enemy bonus points follow the doubling sequence**
     - **Validates: Requirements 4.5**
 
-  - [ ] 6.8 Implement `FrightenedSystem.ts`
+  - [x] 6.8 Implement `FrightenedSystem.ts`
     - On power pellet: set all non-eaten enemies to `frightened`, reset `frightenedTimer` to level-appropriate duration `max(2.0, 7.0 - 0.5 × (L-1))`
     - On second power pellet while active: reset all frightened timers to full duration
     - Each tick: decrement frightened timers; restore `priorMode` when timer reaches 0
@@ -171,14 +171,14 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - **Property 14: Second Power Pellet resets frightened timer to full duration**
     - **Validates: Requirements 4.7**
 
-- [ ] 7. Implement Game State Machine and Level Progression
-  - [ ] 7.1 Implement `GameState.ts` state machine
+- [x] 7. Implement Game State Machine and Level Progression
+  - [x] 7.1 Implement `GameState.ts` state machine
     - Implement the discriminated union of states: `start`, `playing`, `paused`, `dying`, `level-transition`, `game-over`
     - Implement all legal transitions from the design (space to start, all-dots to level-transition, collision to dying/game-over, restart to start)
     - Track dying timer (2 s) and level-transition timer (2 s); emit overlay messages on `HUDSnapshot`
     - _Requirements: 6.1, 6.2, 6.3, 7.3_
 
-  - [ ] 7.2 Implement level progression and difficulty scaling in `GameCore.ts`
+  - [x] 7.2 Implement level progression and difficulty scaling in `GameCore.ts`
     - On level increment: call `generateMaze()` with a new seed (`Date.now() & 0xFFFFFFFF`) and the updated complexity value `min(1.0, (level - 1) / 9)` to produce a fresh procedural maze; do not restore a fixed dot/pellet layout
     - Increase enemy speed by 5% (capped at 150%), increase Kiro speed by 2% (capped at 120%), shorten ghost release timers
     - Preserve score and lives across level transitions
@@ -200,17 +200,17 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - Verify Game Over overlay message contains final score and level
     - _Requirements: 6.1, 6.2, 6.3, 7.3_
 
-- [ ] 8. Implement the Theme Registry and Halloween theme
-  - [ ] 8.1 Implement `ThemeRegistry.ts` with `Theme` and `ThemeAssets` interfaces
+- [x] 8. Implement the Theme Registry and Halloween theme
+  - [x] 8.1 Implement `ThemeRegistry.ts` with `Theme` and `ThemeAssets` interfaces
     - Implement `register()`, `getActive()`, `setActive()` (logs warning and falls back on unknown ID), `list()`
     - _Requirements: 5.1, 5.5_
 
-  - [ ] 8.2 Implement `halloween.ts` with the full Halloween asset set
+  - [x] 8.2 Implement `halloween.ts` with the full Halloween asset set
     - Define sprite sheet paths/keys for Kiro (Halloween costume), four enemy normals, frightened food items (candy corn, ghost-shaped cookie, pumpkin candy, spider candy), maze tile set, dot, power pellet, and background color
     - Register as the default theme with id `'halloween'`
     - _Requirements: 5.2_
 
-  - [ ] 8.3 Implement `thanksgiving.ts` and `christmas.ts` as complete stubs
+  - [x] 8.3 Implement `thanksgiving.ts` and `christmas.ts` as complete stubs
     - Pre-declare all required `ThemeAssets` keys with placeholder asset paths
     - Register both themes in `ThemeRegistry` so `setTheme('thanksgiving')` and `setTheme('christmas')` are valid without code changes
     - _Requirements: 5.3, 5.4_
@@ -235,37 +235,37 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
   - Export the public barrel from `core/index.ts`
   - _Requirements: 9.1, 9.2, 9.3, 9.5_
 
-- [ ] 10. Checkpoint — Ensure all tests pass
+- [~] 10. Checkpoint — Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 11. Implement the Web Frontend — Renderer
-  - [ ] 11.1 Create `web/index.html` and `web/main.ts` bootstrap
+  - [~] 11.1 Create `web/index.html` and `web/main.ts` bootstrap
     - Set up the HTML5 Canvas element with the correct aspect ratio
     - Implement canvas scaling via the `resize()` function from the design (fills viewport, maintains aspect ratio)
     - Pre-load all sprite sheets for the active theme before starting the game loop
     - Implement the `requestAnimationFrame` game loop with 100 ms dt cap
     - _Requirements: 8.1, 8.4, 8.5_
 
-  - [ ] 11.2 Implement `Renderer.ts` Canvas drawing
+  - [~] 11.2 Implement `Renderer.ts` Canvas drawing
     - Draw in the fixed order: background → maze tiles → dots → power pellets → enemies → Kiro → HUD
     - Apply theme assets from the active `Theme` for all sprites (Kiro sprite with animation frame, enemy sprites switching between normal/food-item sheets based on mode, maze tile set, dot/pellet sprites)
     - Render `Eaten` state enemies as invisible floating eyes sprite
     - Render overlay messages (`overlayMessage` from `HUDSnapshot`) centered on the canvas
     - _Requirements: 8.1, 4.3, 5.5_
 
-  - [ ] 11.3 Implement `HUD.ts` score/lives/level/theme overlay
+  - [~] 11.3 Implement `HUD.ts` score/lives/level/theme overlay
     - Render score updated within one rendered frame of any `ScoreEvent` in `pendingEvents`
     - Render remaining lives as a row of Kiro sprite icons
     - Render current level number and active theme name
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5_
 
 - [ ] 12. Implement the Web Frontend — InputAdapter
-  - [ ] 12.1 Implement `InputAdapter.ts` for keyboard input
+  - [~] 12.1 Implement `InputAdapter.ts` for keyboard input
     - Map `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `w`, `a`, `s`, `d` to `Direction`
     - On `keydown`, call `core.sendInput({ type: 'direction', direction: dir })`
     - _Requirements: 8.2_
 
-  - [ ] 12.2 Implement touch swipe input in `InputAdapter.ts`
+  - [~] 12.2 Implement touch swipe input in `InputAdapter.ts`
     - Track `touchstart` position; on `touchend`, compute dx/dy
     - Emit direction input only when `Math.hypot(dx, dy) >= 20`
     - Map swipe geometry to direction (|dx| ≥ |dy| → left/right; |dy| > |dx| → up/down)
@@ -281,7 +281,7 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - _Requirements: 8.2_
 
 - [ ] 13. Wire the Web Frontend to the Game Core and validate HUD
-  - [ ] 13.1 Connect all web modules in `main.ts`
+  - [~] 13.1 Connect all web modules in `main.ts`
     - Connect `InputAdapter`, `Renderer`, and `HUD` to the `GameCore` instance
     - Confirm the game loop calls `core.tick(dt)` → `renderer.draw(snapshot, theme)` → `hud.update(snapshot.hud)` each frame
     - Verify `hud.overlayMessage` renders correctly for `start`, `level-transition`, and `game-over` states
@@ -292,7 +292,7 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - **Property 21: HUD snapshot reflects state changes within the same tick**
     - **Validates: Requirements 10.1, 10.2, 10.3**
 
-- [ ] 14. Final Checkpoint — Ensure all tests pass
+- [~] 14. Final Checkpoint — Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes

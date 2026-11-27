@@ -1,0 +1,94 @@
+/**
+ * GameConfig — immutable constants shared across the entire codebase.
+ * Zero platform imports.
+ */
+
+/** Pixels per tile. */
+export const TILE_SIZE = 16;
+
+/** Maze width in tiles. */
+export const MAZE_COLS = 28;
+
+/** Maze height in tiles. */
+export const MAZE_ROWS = 31;
+
+/** Kiro's movement speed at Level 1, in tiles per second. */
+export const BASE_KIRO_SPEED = 7.5;
+
+/** Enemy base movement speed at Level 1, in tiles per second. */
+export const BASE_ENEMY_SPEED = 7.5;
+
+/** Frightened Mode duration at Level 1, in seconds. */
+export const BASE_FRIGHTENED_DURATION = 7.0;
+
+/** Duration reduction per level, in seconds. */
+export const FRIGHTENED_STEP = 0.5;
+
+/** Minimum Frightened Mode duration regardless of level, in seconds. */
+export const MIN_FRIGHTENED_DURATION = 2.0;
+
+/** Points awarded for collecting a Dot. */
+export const DOT_POINTS = 10;
+
+/** Points awarded for collecting a Power Pellet. */
+export const PELLET_POINTS = 50;
+
+/** Score threshold for a bonus life (awarded once per session). */
+export const BONUS_LIFE_THRESHOLD = 10_000;
+
+/** Starting number of lives for a new game. */
+export const INITIAL_LIVES = 3;
+
+/** Per-level fractional speed increase for Kiro (2% per level). */
+export const KIRO_SPEED_INCREMENT = 0.02;
+
+/** Maximum speed multiplier for Kiro (120% of base). */
+export const KIRO_MAX_SPEED_MULT = 1.20;
+
+/** Per-level fractional speed increase for enemies (5% per level). */
+export const ENEMY_SPEED_INCREMENT = 0.05;
+
+/** Maximum speed multiplier for enemies (150% of base). */
+export const ENEMY_MAX_SPEED_MULT = 1.50;
+
+// ---------------------------------------------------------------------------
+// Derived helpers (computed from the constants above, not independently magic)
+// ---------------------------------------------------------------------------
+
+/**
+ * Returns the frightened duration for a given level.
+ * Formula: max(MIN_FRIGHTENED_DURATION, BASE_FRIGHTENED_DURATION - FRIGHTENED_STEP * (level - 1))
+ */
+export function frightenedDuration(level: number): number {
+  return Math.max(
+    MIN_FRIGHTENED_DURATION,
+    BASE_FRIGHTENED_DURATION - FRIGHTENED_STEP * (level - 1),
+  );
+}
+
+/**
+ * Returns Kiro's speed multiplier for a given level.
+ * Formula: min(KIRO_MAX_SPEED_MULT, 1.0 + KIRO_SPEED_INCREMENT * (level - 1))
+ */
+export function kiroSpeedMultiplier(level: number): number {
+  return Math.min(KIRO_MAX_SPEED_MULT, 1.0 + KIRO_SPEED_INCREMENT * (level - 1));
+}
+
+/**
+ * Returns the enemy speed multiplier for a given level.
+ * Formula: min(ENEMY_MAX_SPEED_MULT, 1.0 + ENEMY_SPEED_INCREMENT * (level - 1))
+ */
+export function enemySpeedMultiplier(level: number): number {
+  return Math.min(ENEMY_MAX_SPEED_MULT, 1.0 + ENEMY_SPEED_INCREMENT * (level - 1));
+}
+
+/**
+ * Returns the maze complexity for a given level.
+ * Formula: min(1.0, (level - 1) / 9)
+ */
+export function mazeComplexity(level: number): number {
+  return Math.min(1.0, (level - 1) / 9);
+}
+
+/** Combo points for successive enemy eats within one Power Pellet activation. */
+export const COMBO_POINTS: [200, 400, 800, 1600] = [200, 400, 800, 1600];
