@@ -20,6 +20,10 @@ Open the URL Vite prints, usually http://localhost:5173.
 - Cycle themes (Halloween, Thanksgiving, Christmas): T.
 - Cycle maze size (small, medium, large): M. This starts a new game.
 
+### Game speed
+
+Add `?speed=<multiplier>` to the URL to run the whole game faster or slower, for example `?speed=0.5` (half speed) or `?speed=1.5`. Movement, timers and animations all scale together. Values are clamped to 0.25–4; anything else uses 1. Combine it with the size: `?size=10x12&speed=0.75`.
+
 ### Maze size
 
 | Preset | Tiles (cols × rows) |
@@ -30,7 +34,8 @@ Open the URL Vite prints, usually http://localhost:5173.
 
 A smaller maze has fewer tiles at the same screen size, so every tile and character is drawn larger.
 
-- Pick a size with the URL: `http://localhost:5173/?size=small`. Pressing M also updates this parameter.
+- Pick a preset with the URL: `http://localhost:5173/?size=small`. Pressing M also updates this parameter.
+- Pick any size as `<width>x<height>` in tiles: `http://localhost:5173/?size=10x12`. Each side is clamped to 8–64 tiles, and an odd width is rounded up to the next even number (the maze is mirrored left to right). Pressing M from a custom size switches to `small`.
 - Without the parameter, the game uses `small` when the viewport is narrow or portrait (shorter side under 700 CSS px, or taller than wide), otherwise `large`.
 - Presets are defined in `MAZE_SIZE_PRESETS` in `core/config.ts`. Column counts must be even, because the maze is mirrored left to right.
 

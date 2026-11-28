@@ -10,10 +10,11 @@ import {
   registerHalloweenTheme,
   registerThanksgivingTheme,
   registerChristmasTheme,
-  MAZE_SIZE_PRESETS,
   TILE_SIZE,
+  parseMazeSize,
+  resolveMazeSize,
 } from '@core';
-import type { GameSnapshot, MazeSizePreset, Theme } from '@core';
+import type { GameSnapshot, MazeSize, MazeSizePreset, Theme } from '@core';
 import { Renderer } from './Renderer.js';
 import { HUD } from './HUD.js';
 import { InputAdapter } from './InputAdapter.js';
@@ -25,6 +26,28 @@ export const HUD_HEIGHT = 32;
 /** Maximum dt per frame in ms, preventing a spiral of death after tab stalls. */
 export const MAX_DT_MS = 100;
 
+/** Allowed range for the `?speed=` game speed multiplier. */
+export const MIN_SPEED = 0.25;
+export const MAX_SPEED = 4;
+
+/** Largest simulated step in ms, so fast speeds don't skip collisions. */
+const MAX_STEP_MS = 1000 / 60;
+
+/**
+ * Reads `?speed=<multiplier>` (e.g. `0.5`, `1.5`). The whole game runs at that
+ * rate: movement, timers, and animations. Clamped to [MIN_SPEED, MAX_SPEED];
+ * missing or invalid values give 1.
+ */
+export function parseSpeed(search: string): number {
+  const raw = new URLSearchParams(search).get('speed');
+  if (raw === null) return 1;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return 1;
+  return Math.max(MIN_SPEED, Math.min(MAX_SPEED, n));
+}
+
+const gameSpeed = parseSpeed(window.location.search);
+
 // ---------------------------------------------------------------------------
 // Maze size selection
 // ---------------------------------------------------------------------------
@@ -33,7 +56,9 @@ const SIZE_ORDER: MazeSizePreset[] = ['small', 'medium', 'large'];
 
 /**
  * Picks the starting maze size:
- *   1. `?size=small|medium|large` in the URL, if valid.
+ *   1. `?size=small|medium|large` or `?size=<width>x<height>` (tiles, e.g.
+ *      `10x12`) in the URL, if valid. Custom sizes are clamped to 8–64 per
+ *      side and an odd width is rounded up to even (see resolveMazeSize).
  *   2. Otherwise `small` on narrow or portrait viewports
  *      (min(width, height) < 700 CSS px, or height > width), else `large`.
  * Fewer tiles at the same screen size means each tile is drawn larger.
@@ -42,24 +67,22 @@ export function chooseInitialMazeSize(
   search: string,
   viewportW: number,
   viewportH: number,
-): MazeSizePreset {
-  const requested = new URLSearchParams(search).get('size');
-  if (requested && (SIZE_ORDER as string[]).includes(requested)) {
-    return requested as MazeSizePreset;
-  }
+): MazeSize {
+  const requested = parseMazeSize(new URLSearchParams(search).get('size'));
+  if (requested) return typeof requested === 'string' ? requested : resolveMazeSize(requested);
   const narrow = Math.min(viewportW, viewportH) < 700 || viewportH > viewportW;
   return narrow ? 'small' : 'large';
 }
 
-let mazeSize: MazeSizePreset = chooseInitialMazeSize(
+let mazeSize: MazeSize = chooseInitialMazeSize(
   window.location.search,
   window.innerWidth,
   window.innerHeight,
 );
 
-/** Logical canvas size (maze + HUD) for the active preset. */
+/** Logical canvas size (maze + HUD) for the active maze size. */
 function logicalSize(): { width: number; height: number } {
-  const { cols, rows } = MAZE_SIZE_PRESETS[mazeSize];
+  const { cols, rows } = resolveMazeSize(mazeSize);
   return { width: cols * TILE_SIZE, height: rows * TILE_SIZE + HUD_HEIGHT };
 }
 
@@ -226,12 +249,14 @@ async function main(): Promise<void> {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'm' || e.key === 'M') {
       // Cycle maze size; this starts a fresh game at the start screen.
-      mazeSize = SIZE_ORDER[(SIZE_ORDER.indexOf(mazeSize) + 1) % SIZE_ORDER.length];
+      // A custom size cycles to the first preset.
+      const idx = typeof mazeSize === 'string' ? SIZE_ORDER.indexOf(mazeSize) : -1;
+      mazeSize = SIZE_ORDER[(idx + 1) % SIZE_ORDER.length];
       core.setMazeSize(mazeSize);
       hud.setWidth(logicalSize().width);
       applyCanvasSize();
       const url = new URL(window.location.href);
-      url.searchParams.set('size', mazeSize);
+      url.searchParams.set('size', mazeSize as MazeSizePreset);
       window.history.replaceState(null, '', url);
       return;
     }
@@ -254,7 +279,15 @@ async function main(): Promise<void> {
   function loop(timestamp: number): void {
     const dt = lastTime === null ? 0 : Math.min(timestamp - lastTime, MAX_DT_MS);
     lastTime = timestamp;
-    const snapshot = core.tick(Math.max(0, dt));
+    // Scale real time by the game speed and simulate it in steps of at most
+    // MAX_STEP_MS, so a fast game still checks collisions every ~16 ms.
+    let remaining = Math.max(0, dt) * gameSpeed;
+    let snapshot = core.tick(0);
+    while (remaining > 0) {
+      const step = Math.min(remaining, MAX_STEP_MS);
+      snapshot = core.tick(step);
+      remaining -= step;
+    }
     latest = snapshot;
     const activeTheme = themeRegistry.getActive();
     renderer.draw(snapshot, activeTheme);

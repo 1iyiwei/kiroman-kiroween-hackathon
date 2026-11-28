@@ -29,6 +29,45 @@ export const MAZE_SIZE_PRESETS: Record<MazeSizePreset, { cols: number; rows: num
 /** Preset used when none is requested. */
 export const DEFAULT_MAZE_SIZE: MazeSizePreset = 'large';
 
+/** A maze size: a named preset or explicit dimensions in tiles. */
+export type MazeSize = MazeSizePreset | { cols: number; rows: number };
+
+/** Smallest and largest supported maze dimensions, in tiles (per side). */
+export const MIN_MAZE_DIM = 8;
+export const MAX_MAZE_DIM = 64;
+
+/**
+ * Resolves a maze size to concrete dimensions.
+ * Custom sizes are rounded to integers and clamped to
+ * [MIN_MAZE_DIM, MAX_MAZE_DIM]; an odd column count is rounded up to the next
+ * even number because the maze is mirrored left to right.
+ */
+export function resolveMazeSize(size: MazeSize): { cols: number; rows: number } {
+  if (typeof size === 'string') {
+    return { ...(MAZE_SIZE_PRESETS[size] ?? MAZE_SIZE_PRESETS[DEFAULT_MAZE_SIZE]) };
+  }
+  const clamp = (n: number) =>
+    Math.max(MIN_MAZE_DIM, Math.min(MAX_MAZE_DIM, Math.round(Number.isFinite(n) ? n : MIN_MAZE_DIM)));
+  let cols = clamp(size.cols);
+  const rows = clamp(size.rows);
+  if (cols % 2 === 1) cols = cols < MAX_MAZE_DIM ? cols + 1 : cols - 1;
+  return { cols, rows };
+}
+
+/**
+ * Parses a size string: a preset name (`small`, `medium`, `large`) or
+ * `<width>x<height>` in tiles, e.g. `10x12`. Returns null when unrecognised.
+ * Dimensions are not clamped here; use `resolveMazeSize`.
+ */
+export function parseMazeSize(text: string | null | undefined): MazeSize | null {
+  if (!text) return null;
+  const t = text.trim().toLowerCase();
+  if (t in MAZE_SIZE_PRESETS) return t as MazeSizePreset;
+  const m = /^(\d{1,3})\s*[x×*]\s*(\d{1,3})$/.exec(t);
+  if (!m) return null;
+  return { cols: Number(m[1]), rows: Number(m[2]) };
+}
+
 /** Kiro's movement speed at Level 1, in tiles per second. */
 export const BASE_KIRO_SPEED = 7.5;
 

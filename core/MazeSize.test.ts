@@ -3,7 +3,13 @@
  */
 import { describe, it, expect } from 'vitest';
 import { generateMaze } from './MazeGenerator.js';
-import { MAZE_SIZE_PRESETS } from './config.js';
+import {
+  MAZE_SIZE_PRESETS,
+  MIN_MAZE_DIM,
+  MAX_MAZE_DIM,
+  parseMazeSize,
+  resolveMazeSize,
+} from './config.js';
 import type { MazeSizePreset } from './config.js';
 import { GameCore } from './GameCore.js';
 import { getActiveGeometry } from './geometry.js';
@@ -73,5 +79,47 @@ describe('setMazeSize', () => {
     expect(snap.maze.width).toBe(MAZE_SIZE_PRESETS.small.cols);
     expect(snap.status).toBe('start');
     core.setMazeSize('large');
+  });
+});
+
+describe('custom maze sizes', () => {
+  it('parses presets and WxH strings', () => {
+    expect(parseMazeSize('small')).toBe('small');
+    expect(parseMazeSize('10x12')).toEqual({ cols: 10, rows: 12 });
+    expect(parseMazeSize(' 16X20 ')).toEqual({ cols: 16, rows: 20 });
+    expect(parseMazeSize('10')).toBeNull();
+    expect(parseMazeSize('axb')).toBeNull();
+    expect(parseMazeSize(null)).toBeNull();
+  });
+
+  it('clamps to the supported range and evens the width', () => {
+    expect(resolveMazeSize({ cols: 10, rows: 12 })).toEqual({ cols: 10, rows: 12 });
+    expect(resolveMazeSize({ cols: 11, rows: 12 })).toEqual({ cols: 12, rows: 12 });
+    expect(resolveMazeSize({ cols: 2, rows: 3 })).toEqual({ cols: MIN_MAZE_DIM, rows: MIN_MAZE_DIM });
+    expect(resolveMazeSize({ cols: 999, rows: 999 })).toEqual({ cols: MAX_MAZE_DIM, rows: MAX_MAZE_DIM });
+  });
+
+  it.each([
+    [10, 12],
+    [8, 8],
+    [11, 9],
+    [40, 30],
+    [64, 64],
+  ])('GameCore runs a %ix%i maze', (cols, rows) => {
+    const core = new GameCore({ mazeSize: { cols, rows } });
+    const dims = resolveMazeSize({ cols, rows });
+    expect(core.getMazeDimensions()).toEqual(dims);
+    core.sendInput({ type: 'direction', direction: 'left' });
+    let snap = core.tick(16);
+    for (let i = 0; i < 600; i++) snap = core.tick(16);
+    expect(snap.maze.width).toBe(dims.cols);
+    expect(snap.maze.height).toBe(dims.rows);
+    expect(snap.debugLog ?? []).toEqual([]);
+    for (let seed = 1; seed <= 20; seed++) {
+      const m = generateMaze({ seed, ...dims, complexity: (seed % 10) / 10, pelletCount: 4 });
+      const b = m.ghostHouseBounds;
+      expect(nav(m.tiles[b.y - 1][b.x + 2])).toBe(true);
+      expect(m.kiroStart.y).toBeGreaterThan(b.y + b.height - 1);
+    }
   });
 });

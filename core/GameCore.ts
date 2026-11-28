@@ -29,7 +29,8 @@ import {
   enemySpeedMultiplier,
   mazeComplexity,
 } from './config.js';
-import type { MazeSizePreset } from './config.js';
+import type { MazeSize } from './config.js';
+import { resolveMazeSize } from './config.js';
 import { deriveGeometry, setActiveGeometry, getActiveGeometry } from './geometry.js';
 import { generateMaze } from './MazeGenerator.js';
 import type { MazeLayout } from './MazeGenerator.js';
@@ -211,18 +212,18 @@ export interface AdvanceLevelResult {
  * preserving them across the transition (Requirements 7.4).
  *
  * @param currentLevel  The level number that just completed (≥ 1).
- * @param mazeSize      Maze size preset for the new maze (default: large).
+ * @param mazeSize      Maze size (preset or dimensions) for the new maze (default: large).
  */
 export function advanceLevel(
   currentLevel: number,
-  mazeSize: MazeSizePreset = DEFAULT_MAZE_SIZE,
+  mazeSize: MazeSize = DEFAULT_MAZE_SIZE,
 ): AdvanceLevelResult {
   const newLevel = Math.max(1, Math.floor(currentLevel)) + 1;
   const config = computeLevelConfig(newLevel);
 
   const seed = (Date.now() & 0xffffffff) >>> 0;
 
-  const { cols, rows } = MAZE_SIZE_PRESETS[mazeSize];
+  const { cols, rows } = resolveMazeSize(mazeSize);
   const maze = generateMaze({
     seed,
     cols,
@@ -297,13 +298,11 @@ export class GameCore implements IGameCore {
   // Constructor
   // -------------------------------------------------------------------------
 
-  /** Active maze size preset; changed via `setMazeSize`. */
-  private mazeSize: MazeSizePreset;
+  /** Active maze size (preset or custom dimensions); changed via `setMazeSize`. */
+  private mazeSize: MazeSize;
 
-  constructor(options: { mazeSize?: MazeSizePreset } = {}) {
-    this.mazeSize = options.mazeSize && MAZE_SIZE_PRESETS[options.mazeSize]
-      ? options.mazeSize
-      : DEFAULT_MAZE_SIZE;
+  constructor(options: { mazeSize?: MazeSize } = {}) {
+    this.mazeSize = normalizeMazeSize(options.mazeSize);
     // Set up theme registry and register all three themes (halloween as default).
     this.themeRegistry = new ThemeRegistry();
     registerHalloweenTheme(this.themeRegistry);
@@ -472,25 +471,35 @@ export class GameCore implements IGameCore {
   // Maze size
   // -------------------------------------------------------------------------
 
-  /** Returns the active maze size preset. */
-  getMazeSize(): MazeSizePreset {
+  /** Returns the active maze size (preset name or resolved custom dimensions). */
+  getMazeSize(): MazeSize {
     return this.mazeSize;
+  }
+
+  /** Returns the active maze dimensions in tiles. */
+  getMazeDimensions(): { cols: number; rows: number } {
+    return resolveMazeSize(this.mazeSize);
   }
 
   /**
    * Changes the maze size preset and starts a fresh game session at the
    * `start` screen with a newly generated maze (score and lives reset).
-   * Unknown presets are ignored.
+   * Unknown presets are ignored; custom dimensions are clamped and evened
+   * (see `resolveMazeSize`). Setting the same size again is a no-op.
    */
-  setMazeSize(size: MazeSizePreset): void {
-    if (!MAZE_SIZE_PRESETS[size] || size === this.mazeSize) return;
-    this.mazeSize = size;
+  setMazeSize(size: MazeSize): void {
+    if (typeof size === 'string' && !MAZE_SIZE_PRESETS[size]) return;
+    const next = normalizeMazeSize(size);
+    const a = resolveMazeSize(next);
+    const b = resolveMazeSize(this.mazeSize);
+    if (a.cols === b.cols && a.rows === b.rows) return;
+    this.mazeSize = next;
     this.reset();
   }
 
   /** Generates a maze for the active preset and publishes its geometry. */
   private _generateMaze(seed: number, config: LevelConfig): MazeLayout {
-    const { cols, rows } = MAZE_SIZE_PRESETS[this.mazeSize];
+    const { cols, rows } = resolveMazeSize(this.mazeSize);
     const layout = generateMaze({
       seed,
       cols,
@@ -909,6 +918,13 @@ export class GameCore implements IGameCore {
  * Returns the (possibly unchanged) coordinates and a flag indicating whether
  * clamping occurred.
  */
+/** Valid presets pass through; custom sizes are resolved; anything else → default. */
+function normalizeMazeSize(size: MazeSize | undefined): MazeSize {
+  if (size === undefined) return DEFAULT_MAZE_SIZE;
+  if (typeof size === 'string') return MAZE_SIZE_PRESETS[size] ? size : DEFAULT_MAZE_SIZE;
+  return resolveMazeSize(size);
+}
+
 function clampTile(
   tileX: number,
   tileY: number,
