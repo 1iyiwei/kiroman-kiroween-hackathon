@@ -31,6 +31,7 @@ const assets: ThemeAssets = {
   mazeTileSet: 'assets/christmas/maze-tiles.png',
   dotSprite: 'assets/christmas/dot.png',
   powerPelletSprite: 'assets/christmas/power-pellet.png',
+  ghostPelletSprite: 'assets/christmas/ghost-pellet.png',
 
   // Food items: candy cane, ornament, gingerbread man, snowflake.
   foodItemSprites: [

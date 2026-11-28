@@ -10,7 +10,7 @@
  * Requirements: 2.5, 3.2, 3.3, 4.5
  */
 
-import { COMBO_POINTS, DOT_POINTS, PELLET_POINTS } from '../config.js';
+import { COMBO_POINTS, DOT_POINTS, GHOST_PELLET_POINTS, PELLET_POINTS } from '../config.js';
 import type { ScoreEvent, TileState } from '../types.js';
 import type { KiroState } from '../entities/Kiro.js';
 import type { EnemyId, EnemyState } from '../entities/PacManEnemy.js';
@@ -33,6 +33,9 @@ export interface CollisionResult {
   /** True if Kiro collected a Power Pellet this tick. */
   pelletCollected: boolean;
 
+  /** True if Kiro collected a Ghost Pellet this tick. */
+  ghostPelletCollected: boolean;
+
   /**
    * The ID of the enemy Kiro ate this tick (frightened overlap).
    * Null when no enemy was eaten.
@@ -46,7 +49,7 @@ export interface CollisionResult {
   kiroHit: boolean;
 
   /**
-   * True when no Dot or Power Pellet tiles remain in the maze.
+   * True when no Dot, Power Pellet, or Ghost Pellet tiles remain in the maze.
    * GameCore should trigger a level transition.
    */
   allDotsCleared: boolean;
@@ -81,6 +84,12 @@ export interface CollisionInputs {
    * 0 = first eat of this activation would award 200 pts.
    */
   currentComboIndex: number;
+
+  /**
+   * True while Kiro is in Ghost Mode. Enemy overlap is ignored entirely
+   * (no death, no eat). Defaults to false. Requirements: 12.10, 12.11
+   */
+  ghostModeActive?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -103,11 +112,12 @@ export interface CollisionInputs {
  *   recorded (the death trumps the eat, consistent with classic rules).
  */
 export function checkCollisions(inputs: CollisionInputs): CollisionResult {
-  const { kiro, enemies, tiles, currentComboIndex } = inputs;
+  const { kiro, enemies, tiles, currentComboIndex, ghostModeActive = false } = inputs;
 
   const scoreEvents: ScoreEvent[] = [];
   let dotCollected = false;
   let pelletCollected = false;
+  let ghostPelletCollected = false;
   let enemyEaten: EnemyId | null = null;
   let kiroHit = false;
 
@@ -116,6 +126,7 @@ export function checkCollisions(inputs: CollisionInputs): CollisionResult {
   // -------------------------------------------------------------------------
 
   for (const enemy of enemies) {
+    if (ghostModeActive) break;
     if (enemy.tileX !== kiro.tileX || enemy.tileY !== kiro.tileY) {
       continue;
     }
@@ -155,6 +166,9 @@ export function checkCollisions(inputs: CollisionInputs): CollisionResult {
   } else if (tile === 'power-pellet') {
     pelletCollected = true;
     scoreEvents.push({ type: 'pellet', points: PELLET_POINTS });
+  } else if (tile === 'ghost-pellet') {
+    ghostPelletCollected = true;
+    scoreEvents.push({ type: 'ghost-pellet', points: GHOST_PELLET_POINTS });
   }
 
   // -------------------------------------------------------------------------
@@ -169,14 +183,14 @@ export function checkCollisions(inputs: CollisionInputs): CollisionResult {
   for (let y = 0; y < tiles.length; y++) {
     for (let x = 0; x < tiles[y].length; x++) {
       const t = tiles[y][x];
-      if (t === 'dot' || t === 'power-pellet') {
+      if (t === 'dot' || t === 'power-pellet' || t === 'ghost-pellet') {
         remainingCollectibles++;
       }
     }
   }
 
   // Account for the tile Kiro just collected (not yet removed from the grid).
-  if (dotCollected || pelletCollected) {
+  if (dotCollected || pelletCollected || ghostPelletCollected) {
     remainingCollectibles--;
   }
 
@@ -186,6 +200,7 @@ export function checkCollisions(inputs: CollisionInputs): CollisionResult {
     scoreEvents,
     dotCollected,
     pelletCollected,
+    ghostPelletCollected,
     enemyEaten,
     kiroHit,
     allDotsCleared,

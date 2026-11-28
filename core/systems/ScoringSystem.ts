@@ -122,7 +122,12 @@ export class ScoringSystem {
       this.state.pendingEvents.push(event);
 
       // Add points to the score.
-      if (event.type === 'dot' || event.type === 'pellet' || event.type === 'eat-enemy') {
+      if (
+        event.type === 'dot' ||
+        event.type === 'pellet' ||
+        event.type === 'ghost-pellet' ||
+        event.type === 'eat-enemy'
+      ) {
         const scoreBefore = this.state.score;
         this.state.score += event.points;
 

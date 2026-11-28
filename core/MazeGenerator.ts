@@ -10,7 +10,12 @@
  * Zero platform imports.
  */
 
-import { MAZE_COLS, MAZE_ROWS } from './config.js';
+import {
+  MAZE_COLS,
+  MAZE_ROWS,
+  GHOST_PELLET_COUNT,
+  GHOST_PELLET_MIN_SPACING,
+} from './config.js';
 import type { TileState, MazeSnapshot } from './types.js';
 
 // ---------------------------------------------------------------------------
@@ -32,6 +37,8 @@ export interface MazeGeneratorOptions {
   complexity: number;
   /** Number of power pellets to place in the maze. */
   pelletCount: number;
+  /** Number of ghost pellets to place. Defaults to GHOST_PELLET_COUNT. */
+  ghostPelletCount?: number;
 }
 
 export interface MazeLayout {
@@ -40,6 +47,7 @@ export interface MazeLayout {
   kiroStart: { x: number; y: number };
   ghostHouseBounds: { x: number; y: number; width: number; height: number };
   powerPelletPositions: { x: number; y: number }[];
+  ghostPelletPositions: { x: number; y: number }[];
   seed: number;
 }
 
@@ -120,7 +128,7 @@ function leftHalfNeighbours(
 }
 
 function isNavigable(tile: TileState): boolean {
-  return tile === 'dot' || tile === 'power-pellet' || tile === 'empty';
+  return tile === 'dot' || tile === 'power-pellet' || tile === 'ghost-pellet' || tile === 'empty';
 }
 
 // ---------------------------------------------------------------------------
@@ -437,6 +445,53 @@ function placePowerPellets(
 }
 
 // ---------------------------------------------------------------------------
+// Ghost pellet placement
+// ---------------------------------------------------------------------------
+
+/**
+ * Places `count` ghost pellets on `dot` tiles using a seeded shuffle.
+ * A candidate is accepted when its Manhattan distance to every accepted
+ * pellet is at least `minSpacing`. If candidates run out first, the spacing
+ * is halved and the pass repeats. Accepted tiles become 'ghost-pellet'.
+ */
+function placeGhostPellets(
+  grid: Grid,
+  rows: number,
+  cols: number,
+  count: number,
+  rand: () => number,
+): { x: number; y: number }[] {
+  const positions: { x: number; y: number }[] = [];
+  if (!(count > 0)) return positions;
+
+  const candidates: { x: number; y: number }[] = [];
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      if (grid[y][x] === 'dot') candidates.push({ x, y });
+    }
+  }
+  shuffle(candidates, rand);
+
+  let spacing = GHOST_PELLET_MIN_SPACING;
+  for (;;) {
+    for (const c of candidates) {
+      if (positions.length >= count) break;
+      if (grid[c.y][c.x] !== 'dot') continue;
+      const ok = positions.every(
+        (p) => Math.abs(p.x - c.x) + Math.abs(p.y - c.y) >= spacing,
+      );
+      if (!ok) continue;
+      positions.push({ x: c.x, y: c.y });
+      grid[c.y][c.x] = 'ghost-pellet';
+    }
+    if (positions.length >= count || spacing === 0) break;
+    spacing = Math.floor(spacing / 2);
+  }
+
+  return positions;
+}
+
+// ---------------------------------------------------------------------------
 // Tunnel pair mapping
 // ---------------------------------------------------------------------------
 
@@ -496,6 +551,15 @@ export function generateMaze(options: MazeGeneratorOptions): MazeLayout {
     // 6. Place power pellets (upgrades selected dot tiles to power-pellet).
     const powerPelletPositions = placePowerPellets(grid, rows, cols, options.pelletCount);
 
+    // 6b. Place ghost pellets (same PRNG stream, after power pellets).
+    const ghostPelletPositions = placeGhostPellets(
+      grid,
+      rows,
+      cols,
+      options.ghostPelletCount ?? GHOST_PELLET_COUNT,
+      rand,
+    );
+
     // 7. Build tunnel pairs.
     const tunnelPairs = buildTunnelPairs();
 
@@ -505,6 +569,7 @@ export function generateMaze(options: MazeGeneratorOptions): MazeLayout {
       kiroStart: { ...KIRO_START },
       ghostHouseBounds: { ...GHOST_HOUSE_BOUNDS },
       powerPelletPositions,
+      ghostPelletPositions,
       seed,
     };
   }
@@ -530,6 +595,7 @@ export function getMazeSnapshot(layout: MazeLayout): MazeSnapshot {
     kiroStart: layout.kiroStart,
     ghostHouseBounds: layout.ghostHouseBounds,
     powerPelletPositions: layout.powerPelletPositions,
+    ghostPelletPositions: layout.ghostPelletPositions,
     tunnelPairs: layout.tunnelPairs,
   };
 }

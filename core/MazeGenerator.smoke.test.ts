@@ -147,7 +147,9 @@ describe('MazeGenerator — smoke tests', () => {
         // skip ghost house area cols 11–16
         if (x >= 11 && x <= 13) continue;
         const mirrorX = 27 - x;
-        expect(layout.tiles[y][x]).toBe(layout.tiles[y][mirrorX]);
+        // Ghost pellets are placed asymmetrically; compare them as dots.
+        const norm = (t: string) => (t === 'ghost-pellet' ? 'dot' : t);
+        expect(norm(layout.tiles[y][x])).toBe(norm(layout.tiles[y][mirrorX]));
       }
     }
   });

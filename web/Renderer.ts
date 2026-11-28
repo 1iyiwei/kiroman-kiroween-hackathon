@@ -11,7 +11,7 @@
  * Requirements: 8.1, 4.3, 5.5
  */
 
-import { TILE_SIZE, MAZE_COLS, MAZE_ROWS } from '@core';
+import { TILE_SIZE, MAZE_COLS, MAZE_ROWS, GHOST_MODE_ALPHA } from '@core';
 import type { Direction, EnemySnapshot, GameSnapshot, Theme } from '@core';
 
 /** Loaded images keyed by asset path. Missing assets are simply absent. */
@@ -62,6 +62,7 @@ export class Renderer {
     this.drawMaze(snapshot, theme);
     this.drawDots(snapshot, theme);
     this.drawPowerPellets(snapshot, theme);
+    this.drawGhostPellets(snapshot, theme);
     this.drawEnemies(snapshot, theme);
     this.drawKiro(snapshot, theme);
     this.drawHud(snapshot);
@@ -132,6 +133,44 @@ export class Renderer {
     );
   }
 
+  /** Ghost pellets: sprite, or a cyan ghost-shaped glyph when the sprite is missing (Req 12.19, 12.21). */
+  private drawGhostPellets(snapshot: GameSnapshot, theme: Theme): void {
+    const { ctx } = this;
+    const sprite = this.assets.get(theme.assets.ghostPelletSprite);
+    snapshot.maze.tiles.forEach((row, y) =>
+      row.forEach((tile, x) => {
+        if (tile !== 'ghost-pellet') return;
+        const px = x * TILE_SIZE;
+        const py = this.oy + y * TILE_SIZE;
+        if (sprite) {
+          this.drawFrame(sprite, 0, px, py, TILE_SIZE, TILE_SIZE);
+          return;
+        }
+        // Ghost silhouette: dome head, straight sides, scalloped hem.
+        const cx = px + TILE_SIZE / 2;
+        const r = TILE_SIZE * 0.3;
+        const top = py + TILE_SIZE / 2 - r;
+        const bottom = py + TILE_SIZE / 2 + r;
+        const bumps = 3;
+        const bw = (2 * r) / bumps;
+        ctx.fillStyle = '#6ff';
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(cx, top + r, r, Math.PI, 0);
+        ctx.lineTo(cx + r, bottom);
+        for (let i = 0; i < bumps; i++) {
+          const x0 = cx + r - i * bw;
+          ctx.quadraticCurveTo(x0 - bw / 4, bottom - r * 0.5, x0 - bw / 2, bottom);
+          ctx.quadraticCurveTo(x0 - (3 * bw) / 4, bottom - r * 0.5, x0 - bw, bottom);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }),
+    );
+  }
+
   private drawEnemies(snapshot: GameSnapshot, theme: Theme): void {
     for (const e of snapshot.enemies) {
       const x = e.pixelX;
@@ -195,6 +234,7 @@ export class Renderer {
     const sheet = this.assets.get(theme.assets.kiroSpriteSheet);
 
     ctx.save();
+    if (k.ghostMode) ctx.globalAlpha = GHOST_MODE_ALPHA;
     ctx.translate(x + TILE_SIZE / 2, y + TILE_SIZE / 2);
     if (k.direction === 'left') {
       // Mirror instead of rotating so the sprite is not upside down.

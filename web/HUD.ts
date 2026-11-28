@@ -5,7 +5,7 @@
  * (which the core already updates in the same tick as the causing event) is
  * on screen within the same rendered frame. Call it after `renderer.draw()`.
  *
- * Requirements: 10.1, 10.2, 10.3, 10.4, 10.5
+ * Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 12.22
  */
 
 import type { HUDSnapshot, ScoreEvent } from '@core';
@@ -56,12 +56,19 @@ export interface HUDView {
   lives: number;
   level: number;
   themeName: string;
+  /** Remaining ghost mode seconds; 0 when ghost mode is inactive. */
+  ghostModeSecondsLeft: number;
+}
+
+/** Text shown for the ghost mode countdown, or null when it should be hidden. */
+export function formatGhostModeText(secondsLeft: number): string | null {
+  return secondsLeft > 0 ? `GHOST ${secondsLeft.toFixed(1)}s` : null;
 }
 
 export class HUD {
   private readonly iconSize: number;
   private readonly spriteFrameSize: number;
-  private view: HUDView = { score: 0, lives: 0, level: 1, themeName: '' };
+  private view: HUDView = { score: 0, lives: 0, level: 1, themeName: '', ghostModeSecondsLeft: 0 };
 
   constructor(
     private readonly ctx: HUDContext,
@@ -87,6 +94,7 @@ export class HUD {
       lives: hud.lives,
       level: hud.level,
       themeName: this.options.themeName?.(hud.theme) ?? hud.theme,
+      ghostModeSecondsLeft: hud.ghostModeSecondsLeft,
     };
     this.draw();
   }
@@ -94,7 +102,7 @@ export class HUD {
   private draw(): void {
     const { ctx } = this;
     const { width, height } = this.options;
-    const { score, lives, level, themeName } = this.view;
+    const { score, lives, level, themeName, ghostModeSecondsLeft } = this.view;
 
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, width, height);
@@ -109,6 +117,15 @@ export class HUD {
 
     ctx.textAlign = 'center';
     ctx.fillText(`LVL ${level}  ${themeName}`, width / 2, midY);
+
+    // Ghost mode countdown (hidden when inactive), left side below the score.
+    const ghostText = formatGhostModeText(ghostModeSecondsLeft);
+    if (ghostText !== null) {
+      ctx.fillStyle = '#8cf';
+      ctx.textAlign = 'left';
+      ctx.fillText(ghostText, 4 + 100, midY);
+      ctx.fillStyle = '#fff';
+    }
 
     // Lives: row of Kiro icons, right-aligned.
     const gap = 2;

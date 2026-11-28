@@ -30,7 +30,7 @@ const NORMAL_SPEED_MULTIPLIER = 1.0;
 // ---------------------------------------------------------------------------
 
 /**
- * Returns the frightened duration in seconds for the given level.
+ * Returns the power duration (frightened mode and ghost mode) in seconds for the given level.
  *
  * Formula: max(MIN_FRIGHTENED_DURATION, BASE_FRIGHTENED_DURATION - FRIGHTENED_STEP × (level - 1))
  *
@@ -38,11 +38,16 @@ const NORMAL_SPEED_MULTIPLIER = 1.0;
  *
  * Requirements: 4.6
  */
-export function getFrightenedDuration(level: number): number {
+export function getPowerDuration(level: number): number {
   return Math.max(
     MIN_FRIGHTENED_DURATION,
     BASE_FRIGHTENED_DURATION - FRIGHTENED_STEP * (level - 1),
   );
+}
+
+/** Alias of {@link getPowerDuration}, kept for existing callers. */
+export function getFrightenedDuration(level: number): number {
+  return getPowerDuration(level);
 }
 
 // ---------------------------------------------------------------------------
@@ -62,7 +67,7 @@ export function getFrightenedDuration(level: number): number {
  * Requirements: 4.2, 4.4, 4.7
  */
 export function activateFrightened(enemies: EnemyState[], level: number): void {
-  const duration = getFrightenedDuration(level);
+  const duration = getPowerDuration(level);
 
   for (const enemy of enemies) {
     if (enemy.mode === 'eaten') {

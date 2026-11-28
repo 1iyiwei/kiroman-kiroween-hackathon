@@ -10,7 +10,7 @@
  * Zero platform imports.
  */
 
-import { TILE_SIZE } from '../config.js';
+import { TILE_SIZE, MAZE_COLS, MAZE_ROWS } from '../config.js';
 import type { Direction } from '../types.js';
 import type { KiroState } from '../entities/Kiro.js';
 import type { MazeLayout } from '../MazeGenerator.js';
@@ -47,12 +47,20 @@ function axisSign(dir: Direction): number {
  * Returns true if `(tileX, tileY)` is a tile Kiro (or any non-ghost entity)
  * can enter: empty, dot, power-pellet, or tunnel-exit.
  */
-function isPassable(maze: MazeLayout, tileX: number, tileY: number): boolean {
+function isPassable(
+  maze: MazeLayout,
+  tileX: number,
+  tileY: number,
+  ghostMode = false,
+): boolean {
+  // Ghost Mode (Req 12.8): every tile is enterable, including walls and the
+  // Ghost House. Out-of-bounds coordinates are wrapped by the caller.
+  if (ghostMode) return true;
   const rows = maze.tiles.length;
   const cols = maze.tiles[0]?.length ?? 0;
   if (tileX < 0 || tileX >= cols || tileY < 0 || tileY >= rows) return false;
   const tile = maze.tiles[tileY][tileX];
-  return tile === 'empty' || tile === 'dot' || tile === 'power-pellet';
+  return tile === 'empty' || tile === 'dot' || tile === 'power-pellet' || tile === 'ghost-pellet';
 }
 
 // ---------------------------------------------------------------------------
@@ -73,6 +81,66 @@ function findTunnelPair(
     if (b.x === tileX && b.y === tileY) return { x: a.x, y: a.y };
   }
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// Ghost Mode helpers (Requirement 12)
+// ---------------------------------------------------------------------------
+
+/** Wraps a tile coordinate onto the opposite side of the maze (Req 12.9). */
+function wrapTile(tileX: number, tileY: number): { x: number; y: number } {
+  return {
+    x: ((tileX % MAZE_COLS) + MAZE_COLS) % MAZE_COLS,
+    y: ((tileY % MAZE_ROWS) + MAZE_ROWS) % MAZE_ROWS,
+  };
+}
+
+/** Wall-like tiles Kiro cannot rest on when Ghost Mode ends. */
+function isSolidForPushOut(tile: string | undefined): boolean {
+  return tile === undefined || tile === 'wall' || tile === 'ghost-house';
+}
+
+/**
+ * Returns the nearest non-wall, non-ghost-house tile to `(tileX, tileY)`,
+ * found by breadth-first search over the 4-neighbourhood with boundary wrap.
+ * Neighbours are expanded in the order up, down, left, right so ties resolve
+ * deterministically. If the start tile is already open it is returned as-is.
+ * Falls back to `maze.kiroStart` if no open tile is found.
+ *
+ * Requirements: 12.13, 12.14
+ */
+export function pushOutOfWall(
+  maze: MazeLayout,
+  tileX: number,
+  tileY: number,
+): { x: number; y: number } {
+  const rows = maze.tiles.length;
+  const cols = maze.tiles[0]?.length ?? 0;
+  if (rows === 0 || cols === 0) return { ...maze.kiroStart };
+
+  const wrap = (x: number, y: number) => ({
+    x: ((x % cols) + cols) % cols,
+    y: ((y % rows) + rows) % rows,
+  });
+
+  const start = wrap(tileX, tileY);
+  const visited = new Set<number>([start.y * cols + start.x]);
+  const queue: { x: number; y: number }[] = [start];
+  const order: Direction[] = ['up', 'down', 'left', 'right'];
+
+  for (let head = 0; head < queue.length; head++) {
+    const cur = queue[head];
+    if (!isSolidForPushOut(maze.tiles[cur.y][cur.x])) return { x: cur.x, y: cur.y };
+    for (const dir of order) {
+      const { dx, dy } = directionDelta(dir);
+      const n = wrap(cur.x + dx, cur.y + dy);
+      const key = n.y * cols + n.x;
+      if (visited.has(key)) continue;
+      visited.add(key);
+      queue.push(n);
+    }
+  }
+  return { ...maze.kiroStart };
 }
 
 // ---------------------------------------------------------------------------
@@ -108,7 +176,12 @@ export function enqueueDirection(state: KiroState, direction: Direction): void {
  *
  * Returns the mutated `state` (same reference).
  */
-export function updateKiroMovement(state: KiroState, maze: MazeLayout, dt: number): KiroState {
+export function updateKiroMovement(
+  state: KiroState,
+  maze: MazeLayout,
+  dt: number,
+  ghostMode: boolean = state.ghostModeTimer > 0,
+): KiroState {
   if (dt <= 0) return state;
 
   const pixelStep = state.speedTilesPerSecond * TILE_SIZE * dt;
@@ -158,7 +231,7 @@ export function updateKiroMovement(state: KiroState, maze: MazeLayout, dt: numbe
         const targetX = state.tileX + dx;
         const targetY = state.tileY + dy;
 
-        if (isPassable(maze, targetX, targetY)) {
+        if (isPassable(maze, targetX, targetY, ghostMode)) {
           // Apply the queued direction immediately.
           // We need to "rewind" to tile centre, change direction, then
           // apply the remaining progress from centre in the new direction.
@@ -197,8 +270,8 @@ export function updateKiroMovement(state: KiroState, maze: MazeLayout, dt: numbe
     if (newProgress >= TILE_SIZE) {
       const excess = newProgress - TILE_SIZE;
       const { dx, dy } = directionDelta(state.currentDirection);
-      const nextTileX = state.tileX + dx;
-      const nextTileY = state.tileY + dy;
+      let nextTileX = state.tileX + dx;
+      let nextTileY = state.tileY + dy;
 
       // Reset offset to 0 (at tile boundary).
       state.pixelOffsetX = 0;
@@ -214,8 +287,15 @@ export function updateKiroMovement(state: KiroState, maze: MazeLayout, dt: numbe
         continue;
       }
 
+      // Ghost Mode: wrap across all four outer boundaries (Req 12.9).
+      if (ghostMode) {
+        const wrapped = wrapTile(nextTileX, nextTileY);
+        nextTileX = wrapped.x;
+        nextTileY = wrapped.y;
+      }
+
       // Check if the next tile is passable.
-      if (!isPassable(maze, nextTileX, nextTileY)) {
+      if (!isPassable(maze, nextTileX, nextTileY, ghostMode)) {
         // Wall ahead — stop at the current tile boundary.
         remaining = 0;
         continue;

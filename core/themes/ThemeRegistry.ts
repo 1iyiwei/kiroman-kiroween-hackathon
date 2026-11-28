@@ -21,6 +21,7 @@ export interface ThemeAssets {
   mazeTileSet: string;
   dotSprite: string;
   powerPelletSprite: string;
+  ghostPelletSprite: string;
   /** One sprite per enemy slot: [blinky, pinky, inky, clyde]. */
   foodItemSprites: [string, string, string, string];
   /** CSS hex color, e.g. "#000000". */

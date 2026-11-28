@@ -45,6 +45,7 @@ export const halloweenTheme: Theme = {
     mazeTileSet:        'assets/halloween/maze-tiles.png',
     dotSprite:          'assets/halloween/dot.png',
     powerPelletSprite:  'assets/halloween/power-pellet.png',
+    ghostPelletSprite:  'assets/halloween/ghost-pellet.png',
     foodItemSprites: [
       'assets/halloween/candy-corn.png',         // Blinky → candy corn
       'assets/halloween/ghost-shaped-cookie.png', // Pinky  → ghost-shaped cookie

@@ -643,6 +643,235 @@
         "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
         "timestamp": 1795888464031
       }
+    ],
+    "15.1 Extend `config.ts` and `types.ts`": [
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892104284
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892107771
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892140635
+      }
+    ],
+    "16.1 Extend `MazeGenerator.ts`": [
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892104319
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892142779
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892181553
+      }
+    ],
+    "17.1 Add ghost mode state to `Kiro.ts` and the shared duration helper": [
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892104343
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892143194
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892181811
+      }
+    ],
+    "17.2 Extend `MovementSystem.ts` for ghost mode movement": [
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892104368
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892184219
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892227809
+      }
+    ],
+    "18.1 Extend `CollisionSystem.ts` and `ScoringSystem.ts`": [
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892104393
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892229799
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892824229
+      }
+    ],
+    "18.2 Wire ghost mode into `GameCore.ts`": [
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892104415
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892824386
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892857841
+      }
+    ],
+    "19. Checkpoint — Ensure all tests pass": [
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892104439
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892860843
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892873517
+      }
+    ],
+    "20.1 Extend `ThemeRegistry.ts` and the three theme files": [
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892104463
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892875635
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892897067
+      }
+    ],
+    "21.1 Extend `Renderer.ts`": [
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892104481
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892899529
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892932404
+      }
+    ],
+    "21.2 Extend `HUD.ts`": [
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892104499
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892899938
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892933078
+      }
+    ],
+    "22. Final checkpoint — Ensure all tests pass": [
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892104519
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892934990
+      },
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892946632
+      }
+    ],
+    "15. Add ghost pellet types and configuration": [
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892140669
+      }
+    ],
+    "16. Generate ghost pellets in the Maze Generator": [
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892181583
+      }
+    ],
+    "17. Implement ghost mode in Kiro and MovementSystem": [
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892227842
+      }
+    ],
+    "18. Integrate ghost pellets into CollisionSystem, ScoringSystem, and GameCore": [
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892857872
+      }
+    ],
+    "20. Add ghost pellet theme assets": [
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892897104
+      }
+    ],
+    "21. Render ghost pellets, ghost mode Kiro, and HUD indicator": [
+      {
+        "executionId": "975d24c3-1e50-4bbe-aa10-16c90ed7d205",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795892933109
+      }
     ]
   }
 }

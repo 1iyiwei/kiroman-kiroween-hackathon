@@ -66,6 +66,7 @@ function collectAssetPaths(theme: Theme): string[] {
     a.mazeTileSet,
     a.dotSprite,
     a.powerPelletSprite,
+    a.ghostPelletSprite,
     ...a.foodItemSprites,
   ];
 }

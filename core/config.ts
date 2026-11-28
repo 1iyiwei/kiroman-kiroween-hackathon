@@ -33,6 +33,18 @@ export const DOT_POINTS = 10;
 /** Points awarded for collecting a Power Pellet. */
 export const PELLET_POINTS = 50;
 
+/** Points awarded for collecting a Ghost Pellet (same as a Power Pellet). */
+export const GHOST_PELLET_POINTS = 50;
+
+/** Number of Ghost Pellets placed in a freshly generated Maze. */
+export const GHOST_PELLET_COUNT = 2;
+
+/** Minimum Manhattan distance in tiles between any two Ghost Pellets. */
+export const GHOST_PELLET_MIN_SPACING = 8;
+
+/** Opacity used to render Kiro while Ghost Mode is active. */
+export const GHOST_MODE_ALPHA = 0.5;
+
 /** Score threshold for a bonus life (awarded once per session). */
 export const BONUS_LIFE_THRESHOLD = 10_000;
 

@@ -35,7 +35,12 @@ export interface EnemySnapshot extends EntitySnapshot {
   frightenedSecondsLeft: number;
 }
 
-export type TileState = 'wall' | 'dot' | 'power-pellet' | 'empty' | 'ghost-house';
+export type TileState = 'wall' | 'dot' | 'power-pellet' | 'ghost-pellet' | 'empty' | 'ghost-house';
+
+export interface KiroSnapshot extends EntitySnapshot {
+  ghostMode: boolean;
+  ghostModeSecondsLeft: number;
+}
 
 export interface MazeSnapshot {
   /** Grid width in tiles (always 28). */
@@ -48,6 +53,7 @@ export interface MazeSnapshot {
   kiroStart: { x: number; y: number };
   ghostHouseBounds: { x: number; y: number; width: number; height: number };
   powerPelletPositions: { x: number; y: number }[];
+  ghostPelletPositions: { x: number; y: number }[];
   tunnelPairs: [{ x: number; y: number }, { x: number; y: number }][];
 }
 
@@ -56,6 +62,7 @@ export interface HUDSnapshot {
   lives: number;
   level: number;
   theme: string;
+  ghostModeSecondsLeft: number;
   /** Overlay message, e.g. "LEVEL 2", "GAME OVER", "PRESS SPACE". Null when none. */
   overlayMessage: string | null;
 }
@@ -66,7 +73,7 @@ export interface GameSnapshot {
   score: number;
   lives: number;
   theme: string;
-  kiro: EntitySnapshot;
+  kiro: KiroSnapshot;
   enemies: EnemySnapshot[];
   maze: MazeSnapshot;
   hud: HUDSnapshot;
@@ -83,6 +90,7 @@ export interface GameSnapshot {
 export type ScoreEvent =
   | { type: 'dot'; points: 10 }
   | { type: 'pellet'; points: 50 }
+  | { type: 'ghost-pellet'; points: 50 }
   | { type: 'eat-enemy'; points: 200 | 400 | 800 | 1600; comboIndex: number }
   | { type: 'bonus-life' };
 

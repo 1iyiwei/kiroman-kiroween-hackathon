@@ -10,7 +10,8 @@ import {
   INITIAL_LIVES,
   TILE_SIZE,
 } from '../config.js';
-import type { Direction, EntitySnapshot } from '../types.js';
+import type { Direction, KiroSnapshot } from '../types.js';
+import { getPowerDuration } from '../systems/FrightenedSystem.js';
 
 // ---------------------------------------------------------------------------
 // State
@@ -31,6 +32,8 @@ export interface KiroState {
   animTimer: number;
   /** Current animation frame index. */
   animFrame: number;
+  /** Remaining Ghost Mode time in seconds. 0 means inactive. */
+  ghostModeTimer: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -67,7 +70,7 @@ export class Kiro {
    * Returns a serializable snapshot of Kiro's current position and animation.
    * pixelX / pixelY are the top-left corner of the sprite in maze-pixel space.
    */
-  getEntitySnapshot(): EntitySnapshot {
+  getEntitySnapshot(): KiroSnapshot {
     return {
       tileX: this.state.tileX,
       tileY: this.state.tileY,
@@ -75,6 +78,8 @@ export class Kiro {
       pixelY: this.state.tileY * TILE_SIZE + this.state.pixelOffsetY,
       direction: this.state.currentDirection,
       animFrame: this.state.animFrame,
+      ghostMode: this.state.ghostModeTimer > 0,
+      ghostModeSecondsLeft: Math.max(0, this.state.ghostModeTimer),
     };
   }
 
@@ -121,8 +126,33 @@ export class Kiro {
       speedTilesPerSecond: BASE_KIRO_SPEED,
       animTimer: 0,
       animFrame: 0,
+      ghostModeTimer: 0,
     };
   }
+}
+
+// ---------------------------------------------------------------------------
+// Ghost Mode helpers
+// ---------------------------------------------------------------------------
+
+/**
+ * Activates Ghost Mode, or resets it to the full duration if already active.
+ * Duration equals the Frightened Mode duration for `level`.
+ *
+ * Requirements: 12.5, 12.6, 12.7
+ */
+export function activateGhostMode(kiro: Kiro, level: number): void {
+  kiro.state.ghostModeTimer = getPowerDuration(level);
+}
+
+/**
+ * Advances the Ghost Mode timer by `dt` seconds, clamping at 0.
+ * Returns true if Ghost Mode expired during this call.
+ */
+export function tickGhostMode(kiro: Kiro, dt: number): boolean {
+  if (kiro.state.ghostModeTimer <= 0) return false;
+  kiro.state.ghostModeTimer = Math.max(0, kiro.state.ghostModeTimer - dt);
+  return kiro.state.ghostModeTimer === 0;
 }
 
 // ---------------------------------------------------------------------------

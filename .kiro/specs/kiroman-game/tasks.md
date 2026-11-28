@@ -295,8 +295,8 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
 - [x] 14. Final Checkpoint — Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 15. Add ghost pellet types and configuration
-  - [ ] 15.1 Extend `config.ts` and `types.ts`
+- [x] 15. Add ghost pellet types and configuration
+  - [x] 15.1 Extend `config.ts` and `types.ts`
     - Add `GHOST_PELLET_POINTS = 50`, `GHOST_PELLET_COUNT = 2`, `GHOST_PELLET_MIN_SPACING = 8`, `GHOST_MODE_ALPHA = 0.5` to `core/config.ts`
     - Add `'ghost-pellet'` to `TileState`; add `ghostPelletPositions` to `MazeSnapshot`; add `KiroSnapshot` with `ghostMode` and `ghostModeSecondsLeft`; add `{ type: 'ghost-pellet'; points: 50 }` to `ScoreEvent`; add `ghostModeSecondsLeft` to `HUDSnapshot`
     - Update `core/index.ts` exports and any exhaustive switches on `TileState` or `ScoreEvent` so the project still compiles
@@ -306,8 +306,8 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - Extend `core/config.test.ts` to assert the ghost pellet constants and that `GHOST_PELLET_POINTS` equals `PELLET_POINTS`
     - _Requirements: 12.1, 12.5_
 
-- [ ] 16. Generate ghost pellets in the Maze Generator
-  - [ ] 16.1 Extend `MazeGenerator.ts`
+- [x] 16. Generate ghost pellets in the Maze Generator
+  - [x] 16.1 Extend `MazeGenerator.ts`
     - Add optional `ghostPelletCount` (default `GHOST_PELLET_COUNT`) to `MazeGeneratorOptions` and `ghostPelletPositions` to `MazeLayout`
     - Implement `placeGhostPellets` after power pellet placement: seeded shuffle of `dot` tiles, accept candidates with Manhattan distance ≥ `GHOST_PELLET_MIN_SPACING` from accepted pellets, halve spacing if candidates run out, overwrite accepted tiles with `ghost-pellet`
     - Extend `isNavigable` and the flood-fill connectivity check to treat `ghost-pellet` as navigable
@@ -330,14 +330,14 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - Update `MazeGenerator.smoke.test.ts` so dot coverage (Property 6) and connectivity (Property 22) checks account for `ghost-pellet` tiles
     - _Requirements: 12.1, 12.2_
 
-- [ ] 17. Implement ghost mode in Kiro and MovementSystem
-  - [ ] 17.1 Add ghost mode state to `Kiro.ts` and the shared duration helper
+- [x] 17. Implement ghost mode in Kiro and MovementSystem
+  - [x] 17.1 Add ghost mode state to `Kiro.ts` and the shared duration helper
     - Add `ghostModeTimer` to `KiroState` (initial 0) and expose `ghostMode` and `ghostModeSecondsLeft` in the Kiro snapshot
     - Export `getPowerDuration(level)` from `FrightenedSystem.ts` and make the existing frightened activation use it
     - Add `activateGhostMode(kiro, level)` and `tickGhostMode(kiro, dt)` helpers
     - _Requirements: 12.5, 12.6, 12.7_
 
-  - [ ] 17.2 Extend `MovementSystem.ts` for ghost mode movement
+  - [x] 17.2 Extend `MovementSystem.ts` for ghost mode movement
     - When ghost mode is active, treat wall tiles as passable for Kiro and wrap tile coordinates with modulo on `MAZE_COLS` and `MAZE_ROWS` at all four boundaries
     - Implement `pushOutOfWall(maze, tileX, tileY)` using breadth-first search with boundary wrap, tie order up, down, left, right; fall back to `kiroStart`
     - Keep non-ghost movement unchanged
@@ -359,15 +359,15 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - **Property 33: Push-out lands on the nearest non-wall tile**
     - **Validates: Requirements 12.13, 12.14**
 
-- [ ] 18. Integrate ghost pellets into CollisionSystem, ScoringSystem, and GameCore
-  - [ ] 18.1 Extend `CollisionSystem.ts` and `ScoringSystem.ts`
+- [x] 18. Integrate ghost pellets into CollisionSystem, ScoringSystem, and GameCore
+  - [x] 18.1 Extend `CollisionSystem.ts` and `ScoringSystem.ts`
     - Detect `ghost-pellet` under Kiro: set `ghostPelletCollected`, emit the `ghost-pellet` score event worth 50 points
     - Add a `ghostModeActive` input and skip all enemy overlap handling (no death, no eat) when it is true
     - Include `ghost-pellet` tiles in the level-complete scan
     - Make `ScoringSystem.applyScoreEvents` handle the new event type, including the bonus life threshold check
     - _Requirements: 12.5, 12.10, 12.11, 12.16_
 
-  - [ ] 18.2 Wire ghost mode into `GameCore.ts`
+  - [x] 18.2 Wire ghost mode into `GameCore.ts`
     - Overwrite a collected `ghost-pellet` tile with `empty`; call `activateGhostMode` with the current level
     - Tick the ghost mode timer every `playing` tick; on expiry, if Kiro is on a wall tile, relocate with `pushOutOfWall`
     - Leave the frightened timers and combo state untouched by ghost mode
@@ -406,11 +406,11 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - Extend `GameState.test.ts` and `FrightenedSystem.test.ts` as needed
     - _Requirements: 12.7, 12.11, 12.12, 12.14_
 
-- [ ] 19. Checkpoint — Ensure all tests pass
+- [x] 19. Checkpoint — Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 20. Add ghost pellet theme assets
-  - [ ] 20.1 Extend `ThemeRegistry.ts` and the three theme files
+- [x] 20. Add ghost pellet theme assets
+  - [x] 20.1 Extend `ThemeRegistry.ts` and the three theme files
     - Add `ghostPelletSprite: string` to `ThemeAssets`
     - Add placeholder paths in `halloween.ts`, `thanksgiving.ts`, and `christmas.ts` (for example `assets/halloween/ghost-pellet.png`)
     - _Requirements: 12.18_
@@ -419,14 +419,14 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - **Property 15: Every registered theme has all required asset slots populated** (now includes `ghostPelletSprite`)
     - **Validates: Requirements 12.18**
 
-- [ ] 21. Render ghost pellets, ghost mode Kiro, and HUD indicator
-  - [ ] 21.1 Extend `Renderer.ts`
+- [x] 21. Render ghost pellets, ghost mode Kiro, and HUD indicator
+  - [x] 21.1 Extend `Renderer.ts`
     - Draw ghost pellets after power pellets using `ghostPelletSprite`; when the sprite is not loaded, draw a placeholder ghost-shaped glyph in a color distinct from dots and power pellets
     - Draw Kiro with `globalAlpha = GHOST_MODE_ALPHA` while `kiro.ghostMode` is true, and restore alpha afterward
     - Include the ghost pellet sprite in the pre-load list in `main.ts` with a failure fallback to the placeholder
     - _Requirements: 12.19, 12.20, 12.21_
 
-  - [ ] 21.2 Extend `HUD.ts`
+  - [x] 21.2 Extend `HUD.ts`
     - Show the remaining ghost mode seconds (one decimal place) while `ghostModeSecondsLeft > 0`; hide it otherwise
     - _Requirements: 12.22_
 
@@ -435,7 +435,7 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - HUD shows the countdown only while ghost mode is active
     - _Requirements: 12.19, 12.20, 12.21, 12.22_
 
-- [ ] 22. Final checkpoint — Ensure all tests pass
+- [x] 22. Final checkpoint — Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes

@@ -24,6 +24,7 @@ function openMaze(rows = 5, cols = 5): MazeLayout {
     kiroStart: { x: 0, y: 0 },
     ghostHouseBounds: { x: 0, y: 0, width: 0, height: 0 },
     powerPelletPositions: [],
+    ghostPelletPositions: [],
     seed: 0,
   };
 }
@@ -64,6 +65,7 @@ function makeState(overrides: Partial<KiroState> = {}): KiroState {
     speedTilesPerSecond: BASE_KIRO_SPEED,
     animTimer: 0,
     animFrame: 0,
+    ghostModeTimer: 0,
     ...overrides,
   };
 }

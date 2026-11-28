@@ -31,6 +31,7 @@ const assets: ThemeAssets = {
   mazeTileSet: 'assets/thanksgiving/maze-tiles.png',
   dotSprite: 'assets/thanksgiving/dot.png',
   powerPelletSprite: 'assets/thanksgiving/power-pellet.png',
+  ghostPelletSprite: 'assets/thanksgiving/ghost-pellet.png',
 
   // Food items: turkey leg, pie slice, cornucopia, cranberry sauce.
   foodItemSprites: [

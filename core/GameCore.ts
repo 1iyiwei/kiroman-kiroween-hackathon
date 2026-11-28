@@ -39,7 +39,7 @@ import type {
   MazeSnapshot,
   TileState,
 } from './types.js';
-import { createKiro } from './entities/Kiro.js';
+import { createKiro, activateGhostMode, tickGhostMode } from './entities/Kiro.js';
 import type { Kiro } from './entities/Kiro.js';
 import { createAllEnemies } from './entities/PacManEnemy.js';
 import type { PacManEnemy } from './entities/PacManEnemy.js';
@@ -51,6 +51,7 @@ import {
   updateGhostRelease,
   updateChaseScatterPhase,
   createChaseScatterClock,
+  pushOutOfWall,
 } from './systems/MovementSystem.js';
 import type { ChaseScatterClock } from './systems/MovementSystem.js';
 import { checkCollisions } from './systems/CollisionSystem.js';
@@ -495,6 +496,16 @@ export class GameCore implements IGameCore {
     // 3. Update chase/scatter phase clock.
     updateChaseScatterPhase(this.chaseScatterClock, enemyStates, dtSec, this.level);
 
+    // 3b. Tick Ghost Mode. On expiry, relocate Kiro if resting on a wall tile.
+    if (tickGhostMode(this.kiro, dtSec)) {
+      const ks = this.kiro.state;
+      const dest = pushOutOfWall(this.mazeLayout, ks.tileX, ks.tileY);
+      ks.tileX = dest.x;
+      ks.tileY = dest.y;
+      ks.pixelOffsetX = 0;
+      ks.pixelOffsetY = 0;
+    }
+
     // 4. Update Kiro movement.
     updateKiroMovement(this.kiro.state, this.mazeLayout, dtSec);
     this.kiro.advanceAnimTimer(dtSec);
@@ -517,12 +528,13 @@ export class GameCore implements IGameCore {
       enemies: enemyStates,
       tiles: this.tiles,
       currentComboIndex: this.scoring.comboIndex,
+      ghostModeActive: this.kiro.state.ghostModeTimer > 0,
     });
 
     // 7. Apply collision results.
 
     // Remove collected tiles from the live grid.
-    if (collision.dotCollected || collision.pelletCollected) {
+    if (collision.dotCollected || collision.pelletCollected || collision.ghostPelletCollected) {
       this.tiles[this.kiro.state.tileY][this.kiro.state.tileX] = 'empty';
     }
 
@@ -533,6 +545,12 @@ export class GameCore implements IGameCore {
     if (collision.pelletCollected) {
       activateFrightened(enemyStates, this.level);
       this.scoring.resetCombo();
+    }
+
+    // If a ghost pellet was collected: (re)start Ghost Mode. Frightened timers
+    // and combo state are intentionally left untouched.
+    if (collision.ghostPelletCollected) {
+      activateGhostMode(this.kiro, this.level);
     }
 
     // If an enemy was eaten: set it to `eaten` mode.
@@ -766,6 +784,17 @@ export class GameCore implements IGameCore {
   // Private — snapshot builder
   // -------------------------------------------------------------------------
 
+  /** Positions of ghost pellets still present on the live tile grid. */
+  private _collectGhostPelletPositions(): { x: number; y: number }[] {
+    const positions: { x: number; y: number }[] = [];
+    for (let y = 0; y < this.tiles.length; y++) {
+      for (let x = 0; x < this.tiles[y].length; x++) {
+        if (this.tiles[y][x] === 'ghost-pellet') positions.push({ x, y });
+      }
+    }
+    return positions;
+  }
+
   /**
    * Assembles the full `GameSnapshot` from current state.
    * Also clears `pendingEvents` on `ScoringSystem` after copying them into the
@@ -787,6 +816,7 @@ export class GameCore implements IGameCore {
       kiroStart: this.mazeLayout.kiroStart,
       ghostHouseBounds: this.mazeLayout.ghostHouseBounds,
       powerPelletPositions: this.mazeLayout.powerPelletPositions,
+      ghostPelletPositions: this._collectGhostPelletPositions(),
       tunnelPairs: this.mazeLayout.tunnelPairs,
     };
 
@@ -796,6 +826,7 @@ export class GameCore implements IGameCore {
       lives: this.scoring.lives,
       level: this.level,
       theme: theme.id,
+      ghostModeSecondsLeft: Math.max(0, this.kiro.state.ghostModeTimer),
       overlayMessage,
     };
 
