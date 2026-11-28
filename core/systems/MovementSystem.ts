@@ -10,7 +10,8 @@
  * Zero platform imports.
  */
 
-import { TILE_SIZE, MAZE_COLS, MAZE_ROWS } from '../config.js';
+import { TILE_SIZE } from '../config.js';
+import { getActiveGeometry } from '../geometry.js';
 import type { Direction } from '../types.js';
 import type { KiroState } from '../entities/Kiro.js';
 import type { MazeLayout } from '../MazeGenerator.js';
@@ -89,9 +90,10 @@ function findTunnelPair(
 
 /** Wraps a tile coordinate onto the opposite side of the maze (Req 12.9). */
 function wrapTile(tileX: number, tileY: number): { x: number; y: number } {
+  const { cols, rows } = getActiveGeometry();
   return {
-    x: ((tileX % MAZE_COLS) + MAZE_COLS) % MAZE_COLS,
-    y: ((tileY % MAZE_ROWS) + MAZE_ROWS) % MAZE_ROWS,
+    x: ((tileX % cols) + cols) % cols,
+    y: ((tileY % rows) + rows) % rows,
   };
 }
 
@@ -342,16 +344,19 @@ import type { EnemyState } from '../entities/PacManEnemy.js';
 import { SCATTER_CORNERS } from '../entities/EnemyPersonalities.js';
 
 // ---------------------------------------------------------------------------
-// Ghost House layout (mirrors PacManEnemy.ts constants)
-// Ghost House interior: columns 12–15, rows 13–14 (design §3c)
-// Exit threshold: column 13, row 11 (just above the Ghost House)
+// Ghost House layout — derived from the active maze geometry.
+// Large preset: interior columns 12–15, rows 13–14; exit tile (13, 11).
 // ---------------------------------------------------------------------------
 
 /** The tile just above the Ghost House door — enemies walk here to exit. */
-const GHOST_HOUSE_EXIT = { x: 13, y: 11 } as const;
+function ghostHouseExit(): { x: number; y: number } {
+  return getActiveGeometry().exit;
+}
 
 /** Column enemies align to when exiting the Ghost House. */
-const GHOST_HOUSE_EXIT_COL = 13;
+function ghostHouseExitCol(): number {
+  return getActiveGeometry().exit.x;
+}
 
 // ---------------------------------------------------------------------------
 // Chase/Scatter phase table
@@ -529,17 +534,18 @@ function isPassableForEnemy(maze: MazeLayout, tileX: number, tileY: number): boo
 
 /** Returns true if the enemy is currently inside the Ghost House enclosure. */
 function isInsideGhostHouse(enemy: EnemyState): boolean {
+  const { houseLeft, houseTop } = getActiveGeometry();
   return (
-    enemy.tileX >= 12 &&
-    enemy.tileX <= 15 &&
-    enemy.tileY >= 13 &&
-    enemy.tileY <= 14
+    enemy.tileX >= houseLeft &&
+    enemy.tileX <= houseLeft + 3 &&
+    enemy.tileY >= houseTop &&
+    enemy.tileY <= houseTop + 1
   );
 }
 
 /** Returns true if the enemy is on the Ghost House exit tile or above it. */
 function isAtOrAboveExit(enemy: EnemyState): boolean {
-  return enemy.tileX === GHOST_HOUSE_EXIT_COL && enemy.tileY <= GHOST_HOUSE_EXIT.y;
+  return enemy.tileX === ghostHouseExitCol() && enemy.tileY <= ghostHouseExit().y;
 }
 
 // ---------------------------------------------------------------------------
@@ -645,8 +651,8 @@ function chooseDirection(
  * Requirements: 2.3
  */
 function chooseExitDirection(enemy: EnemyState): Direction {
-  if (enemy.tileX < GHOST_HOUSE_EXIT_COL) return 'right';
-  if (enemy.tileX > GHOST_HOUSE_EXIT_COL) return 'left';
+  if (enemy.tileX < ghostHouseExitCol()) return 'right';
+  if (enemy.tileX > ghostHouseExitCol()) return 'left';
   // Aligned — move up.
   return 'up';
 }
@@ -785,8 +791,8 @@ function _moveAlongExitPath(enemy: EnemyState, _maze: MazeLayout, pixelStep: num
       // Check if we have fully exited.
       if (isAtOrAboveExit(enemy)) {
         // Snap to the exit tile and transition to normal mode.
-        enemy.tileX = GHOST_HOUSE_EXIT.x;
-        enemy.tileY = GHOST_HOUSE_EXIT.y;
+        enemy.tileX = ghostHouseExit().x;
+        enemy.tileY = ghostHouseExit().y;
         enemy.pixelOffsetX = 0;
         enemy.pixelOffsetY = 0;
         // The enemy enters the maze in scatter mode (will be overridden by clock).
@@ -804,9 +810,9 @@ function _moveAlongExitPath(enemy: EnemyState, _maze: MazeLayout, pixelStep: num
  */
 function _moveTowardGhostHouse(enemy: EnemyState, maze: MazeLayout, pixelStep: number): void {
   // Move at double speed (eaten ghosts race back in classic Pac-Man).
-  _moveEntityAlongPath(enemy, maze, { x: GHOST_HOUSE_EXIT.x, y: GHOST_HOUSE_EXIT.y }, pixelStep * 2);
+  _moveEntityAlongPath(enemy, maze, { ...ghostHouseExit() }, pixelStep * 2);
 
-  if (enemy.tileX === GHOST_HOUSE_EXIT.x && enemy.tileY === GHOST_HOUSE_EXIT.y) {
+  if (enemy.tileX === ghostHouseExit().x && enemy.tileY === ghostHouseExit().y) {
     // Re-enter the Ghost House and reset.
     enemy.mode = 'scatter';
     enemy.priorMode = 'scatter';
@@ -974,6 +980,6 @@ function computeTargetTile(
       // Return the scatter corner as a fallback; FrightenedSystem can override.
       return scatterCorner(enemy.id);
     case 'eaten':
-      return { x: GHOST_HOUSE_EXIT.x, y: GHOST_HOUSE_EXIT.y };
+      return { ...ghostHouseExit() };
   }
 }

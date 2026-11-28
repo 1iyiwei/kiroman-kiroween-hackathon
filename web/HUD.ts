@@ -78,6 +78,11 @@ export class HUD {
     this.spriteFrameSize = options.spriteFrameSize ?? 16;
   }
 
+  /** Updates the logical canvas width (e.g. after a maze size change). */
+  setWidth(width: number): void {
+    this.options.width = width;
+  }
+
   /** Latest values shown by the HUD. */
   getView(): Readonly<HUDView> {
     return this.view;
@@ -110,20 +115,24 @@ export class HUD {
     ctx.fillStyle = '#fff';
     ctx.font = '12px monospace';
     ctx.textBaseline = 'middle';
-    const midY = height / 2;
+
+    // Two rows so the HUD fits narrow (small preset) mazes:
+    // top row = score + level/theme, bottom row = ghost mode countdown.
+    const topY = height * 0.33;
+    const bottomY = height * 0.75;
 
     ctx.textAlign = 'left';
-    ctx.fillText(`SCORE ${score}`, 4, midY);
+    ctx.fillText(`SCORE ${score}`, 4, topY);
 
     ctx.textAlign = 'center';
-    ctx.fillText(`LVL ${level}  ${themeName}`, width / 2, midY);
+    ctx.fillText(`LVL ${level}  ${themeName}`, width / 2, topY);
 
     // Ghost mode countdown (hidden when inactive), left side below the score.
     const ghostText = formatGhostModeText(ghostModeSecondsLeft);
     if (ghostText !== null) {
       ctx.fillStyle = '#8cf';
       ctx.textAlign = 'left';
-      ctx.fillText(ghostText, 4 + 100, midY);
+      ctx.fillText(ghostText, 4, bottomY);
       ctx.fillStyle = '#fff';
     }
 

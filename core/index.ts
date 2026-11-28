@@ -12,6 +12,7 @@ export * from './types.js';
 
 // Config constants and helpers
 export * from './config.js';
+export * from './geometry.js';
 
 // Maze Generator
 export * from './MazeGenerator.js';

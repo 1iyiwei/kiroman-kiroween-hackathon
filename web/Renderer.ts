@@ -10,7 +10,8 @@
  * strip of one. Any sprite missing from the loaded assets is replaced with a
  * placeholder shape. No asset loading happens here; images must be pre-loaded.
  *
- * All drawing is in logical units (MAZE_COLS × TILE_SIZE wide). draw() sets a
+ * All drawing is in logical units (maze cols × TILE_SIZE wide, taken from the
+ * snapshot so every maze size preset works). draw() sets a
  * transform that scales logical units to the canvas backing store, so output
  * stays crisp at any CSS size or devicePixelRatio.
  *
@@ -18,6 +19,7 @@
  */
 
 import { TILE_SIZE, MAZE_COLS, MAZE_ROWS, GHOST_MODE_ALPHA } from '@core';
+// MAZE_COLS/MAZE_ROWS are only the initial size; draw() resizes from the snapshot.
 import type { Direction, EnemySnapshot, GameSnapshot, Theme } from '@core';
 
 import { drawWalls } from './WallRenderer';
@@ -78,9 +80,15 @@ export function chooseFrightenedSprite(
   return { kind: 'placeholder' };
 }
 
+/**
+ * Kiro and normal-mode enemies are drawn this much larger than one tile
+ * (centered on the tile) so the characters read clearly, as in classic Pac-Man.
+ */
+export const CHARACTER_SCALE = 1.3;
+
 export class Renderer {
-  private readonly width = MAZE_COLS * TILE_SIZE;
-  private readonly height: number;
+  private width = MAZE_COLS * TILE_SIZE;
+  private height: number;
 
   constructor(
     private readonly ctx: CanvasRenderingContext2D,
@@ -98,6 +106,8 @@ export class Renderer {
   }
 
   draw(snapshot: GameSnapshot, theme: Theme): void {
+    this.width = snapshot.maze.width * TILE_SIZE;
+    this.height = snapshot.maze.height * TILE_SIZE + this.hudHeight;
     const s = this.ctx.canvas.width / this.width;
     this.ctx.setTransform(s, 0, 0, s, 0, 0);
     this.drawBackground(theme);
@@ -223,7 +233,16 @@ export class Renderer {
       } else {
         const sheet = this.assets.get(theme.assets.enemySpriteSheets.normal[e.id]);
         if (sheet) {
-          this.drawFrame(sheet, e.animFrame, x, y, TILE_SIZE, TILE_SIZE);
+          // Pac-Man enemies are drawn facing right; turn them to face their
+          // direction of travel (mirror for left so they are not upside down).
+          const ctx = this.ctx;
+          const size = TILE_SIZE * CHARACTER_SCALE;
+          ctx.save();
+          ctx.translate(x + TILE_SIZE / 2, y + TILE_SIZE / 2);
+          if (e.direction === 'left') ctx.scale(-1, 1);
+          else ctx.rotate(ROTATION[e.direction]);
+          this.drawFrame(sheet, e.animFrame, -size / 2, -size / 2, size, size);
+          ctx.restore();
           continue;
         }
       }
@@ -264,14 +283,12 @@ export class Renderer {
     ctx.save();
     if (k.ghostMode) ctx.globalAlpha = GHOST_MODE_ALPHA;
     ctx.translate(x + TILE_SIZE / 2, y + TILE_SIZE / 2);
-    if (k.direction === 'left') {
-      // Mirror instead of rotating so the sprite is not upside down.
-      ctx.scale(-1, 1);
-    } else {
-      ctx.rotate(ROTATION[k.direction]);
-    }
+    // Kiro is a ghost: it is never rotated (that would turn it sideways or
+    // upside down). It faces right by default and is mirrored when moving left.
+    if (k.direction === 'left') ctx.scale(-1, 1);
     if (sheet) {
-      this.drawFrame(sheet, k.animFrame, -TILE_SIZE / 2, -TILE_SIZE / 2, TILE_SIZE, TILE_SIZE);
+      const size = TILE_SIZE * CHARACTER_SCALE;
+      this.drawFrame(sheet, k.animFrame, -size / 2, -size / 2, size, size);
     } else {
       ctx.fillStyle = '#ff0';
       ctx.beginPath();

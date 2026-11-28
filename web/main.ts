@@ -10,11 +10,10 @@ import {
   registerHalloweenTheme,
   registerThanksgivingTheme,
   registerChristmasTheme,
-  MAZE_COLS,
-  MAZE_ROWS,
+  MAZE_SIZE_PRESETS,
   TILE_SIZE,
 } from '@core';
-import type { GameSnapshot, Theme } from '@core';
+import type { GameSnapshot, MazeSizePreset, Theme } from '@core';
 import { Renderer } from './Renderer.js';
 import { HUD } from './HUD.js';
 import { InputAdapter } from './InputAdapter.js';
@@ -26,8 +25,43 @@ export const HUD_HEIGHT = 32;
 /** Maximum dt per frame in ms, preventing a spiral of death after tab stalls. */
 export const MAX_DT_MS = 100;
 
-const CANVAS_WIDTH = MAZE_COLS * TILE_SIZE;
-const CANVAS_HEIGHT = MAZE_ROWS * TILE_SIZE + HUD_HEIGHT;
+// ---------------------------------------------------------------------------
+// Maze size selection
+// ---------------------------------------------------------------------------
+
+const SIZE_ORDER: MazeSizePreset[] = ['small', 'medium', 'large'];
+
+/**
+ * Picks the starting maze size:
+ *   1. `?size=small|medium|large` in the URL, if valid.
+ *   2. Otherwise `small` on narrow or portrait viewports
+ *      (min(width, height) < 700 CSS px, or height > width), else `large`.
+ * Fewer tiles at the same screen size means each tile is drawn larger.
+ */
+export function chooseInitialMazeSize(
+  search: string,
+  viewportW: number,
+  viewportH: number,
+): MazeSizePreset {
+  const requested = new URLSearchParams(search).get('size');
+  if (requested && (SIZE_ORDER as string[]).includes(requested)) {
+    return requested as MazeSizePreset;
+  }
+  const narrow = Math.min(viewportW, viewportH) < 700 || viewportH > viewportW;
+  return narrow ? 'small' : 'large';
+}
+
+let mazeSize: MazeSizePreset = chooseInitialMazeSize(
+  window.location.search,
+  window.innerWidth,
+  window.innerHeight,
+);
+
+/** Logical canvas size (maze + HUD) for the active preset. */
+function logicalSize(): { width: number; height: number } {
+  const { cols, rows } = MAZE_SIZE_PRESETS[mazeSize];
+  return { width: cols * TILE_SIZE, height: rows * TILE_SIZE + HUD_HEIGHT };
+}
 
 // ---------------------------------------------------------------------------
 // Canvas setup and scaling
@@ -42,7 +76,8 @@ const ctx = canvas.getContext('2d')!;
  * smoothing is re-enabled here.
  */
 function applyCanvasSize(): void {
-  const css = computeFitSize(window.innerWidth, window.innerHeight, CANVAS_WIDTH, CANVAS_HEIGHT);
+  const { width, height } = logicalSize();
+  const css = computeFitSize(window.innerWidth, window.innerHeight, width, height);
   canvas.style.width = `${css.width}px`;
   canvas.style.height = `${css.height}px`;
   const backing = computeBackingSize(css.width, css.height, window.devicePixelRatio);
@@ -139,7 +174,7 @@ export function preloadTheme(theme: Theme): Promise<LoadedAssets> {
 // ---------------------------------------------------------------------------
 
 async function main(): Promise<void> {
-  const core = new GameCore();
+  const core = new GameCore({ mazeSize });
 
   // Local registry mirrors the core's themes so the frontend can resolve assets.
   const themeRegistry = new ThemeRegistry();
@@ -163,7 +198,7 @@ async function main(): Promise<void> {
 
   const renderer = new Renderer(ctx, currentAssets, HUD_HEIGHT);
   const hud = new HUD(ctx, {
-    width: CANVAS_WIDTH,
+    width: logicalSize().width,
     height: HUD_HEIGHT,
     themeName: (id) => { const t = themeRegistry.getActive(); return t.id === id ? t.displayName : id; },
     kiroSprite: () => currentAssets.get(themeRegistry.getActive().assets.kiroSpriteSheet) ?? null,
@@ -189,6 +224,17 @@ async function main(): Promise<void> {
 
   window.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'm' || e.key === 'M') {
+      // Cycle maze size; this starts a fresh game at the start screen.
+      mazeSize = SIZE_ORDER[(SIZE_ORDER.indexOf(mazeSize) + 1) % SIZE_ORDER.length];
+      core.setMazeSize(mazeSize);
+      hud.setWidth(logicalSize().width);
+      applyCanvasSize();
+      const url = new URL(window.location.href);
+      url.searchParams.set('size', mazeSize);
+      window.history.replaceState(null, '', url);
+      return;
+    }
     if (e.key !== 't' && e.key !== 'T') return;
     const ids = themeRegistry.list();
     const nextId = ids[(ids.indexOf(themeRegistry.getActive().id) + 1) % ids.length];

@@ -2,7 +2,7 @@
  * MazeGenerator — procedural maze generation for Kiroman.
  *
  * Algorithm: Recursive backtracking (depth-first search) on the left half of
- * a 28×31 grid, mirrored to the right half for bilateral symmetry. Fixed
+ * a cols×rows grid (any MazeSizePreset; cols must be even), mirrored to the right half for bilateral symmetry. Fixed
  * anchors (Ghost House, tunnel exits, Kiro start) are stamped after DFS.
  * A flood-fill connectivity check guarantees every navigable tile is reachable
  * from Kiro's starting position.
@@ -25,9 +25,9 @@ import type { TileState, MazeSnapshot } from './types.js';
 export interface MazeGeneratorOptions {
   /** 32-bit unsigned integer seed for the PRNG. */
   seed: number;
-  /** Grid width in tiles — always 28. */
+  /** Grid width in tiles — must be even (see MAZE_SIZE_PRESETS). */
   cols: number;
-  /** Grid height in tiles — always 31. */
+  /** Grid height in tiles. */
   rows: number;
   /**
    * Wall density in [0.0, 1.0].
@@ -52,26 +52,38 @@ export interface MazeLayout {
 }
 
 // ---------------------------------------------------------------------------
-// Fixed anchor constants (from design spec)
+// Anchors — derived from the grid dimensions
 // ---------------------------------------------------------------------------
 
-/** Kiro's starting tile position. */
-const KIRO_START = { x: 13, y: 23 } as const;
-
 /**
- * Ghost House interior spans columns 12–15, rows 13–14.
- * The *bounds* object describes the full enclosure including border walls.
+ * Fixed positions (Ghost House, tunnel, Kiro start) for a given grid size.
+ * For the large preset (28×31) these equal the original constants:
+ * Kiro start (13, 23), Ghost House bounds {11, 12, 6, 4}, tunnel row 14.
  */
-const GHOST_HOUSE_BOUNDS = { x: 11, y: 12, width: 6, height: 4 } as const;
+interface Anchors {
+  kiroStart: { x: number; y: number };
+  ghostHouseBounds: { x: number; y: number; width: number; height: number };
+  interiorCols: number[];
+  interiorRows: number[];
+  tunnelRow: number;
+  tunnelLeftCol: number;
+  tunnelRightCol: number;
+}
 
-/** Interior ghost-house tiles (the cells enemies occupy). */
-const GHOST_HOUSE_INTERIOR_COLS = [12, 13, 14, 15] as const;
-const GHOST_HOUSE_INTERIOR_ROWS = [13, 14] as const;
-
-/** Tunnel exit rows/cols. */
-const TUNNEL_ROW = 14;
-const TUNNEL_LEFT_COL = 0;
-const TUNNEL_RIGHT_COL = 27;
+function computeAnchors(cols: number, rows: number): Anchors {
+  const bx = Math.floor(cols / 2) - 3;
+  const by = Math.floor(rows / 2) - 3;
+  const kiroY = rows - 2 - Math.round((rows - 2) * 0.2);
+  return {
+    kiroStart: { x: Math.floor(cols / 2) - 1, y: kiroY },
+    ghostHouseBounds: { x: bx, y: by, width: 6, height: 4 },
+    interiorCols: [bx + 1, bx + 2, bx + 3, bx + 4],
+    interiorRows: [by + 1, by + 2],
+    tunnelRow: by + 2,
+    tunnelLeftCol: 0,
+    tunnelRightCol: cols - 1,
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Seeded PRNG — mulberry32
@@ -152,12 +164,13 @@ function dfsCarveLeft(
   cols: number,
   complexity: number,
   rand: () => number,
+  anchors: Anchors,
 ): void {
   const leftMax = Math.floor(cols / 2) - 1;
 
-  // Start cell: nearest point to KIRO_START clamped into the left half.
-  const startX = Math.min(KIRO_START.x, leftMax);
-  const startY = KIRO_START.y;
+  // Start cell: Kiro's start clamped into the left half.
+  const startX = Math.min(anchors.kiroStart.x, leftMax);
+  const startY = anchors.kiroStart.y;
 
   const visited: boolean[][] = Array.from({ length: rows }, () =>
     Array(leftMax + 1).fill(false),
@@ -232,8 +245,8 @@ function mirrorLeftToRight(grid: Grid, rows: number, cols: number): void {
  *   - Rows 13–14: col 11 = wall, cols 12–15 = ghost-house, col 16 = wall
  *   - Row 15: wall border (cols 11–16)
  */
-function stampGhostHouse(grid: Grid): void {
-  const { x: bx, y: by, width: bw, height: bh } = GHOST_HOUSE_BOUNDS;
+function stampGhostHouse(grid: Grid, anchors: Anchors): void {
+  const { x: bx, y: by, width: bw, height: bh } = anchors.ghostHouseBounds;
 
   // Outer border — all wall.
   for (let dx = 0; dx < bw; dx++) {
@@ -246,17 +259,17 @@ function stampGhostHouse(grid: Grid): void {
   }
 
   // Interior — ghost-house tiles.
-  for (const row of GHOST_HOUSE_INTERIOR_ROWS) {
-    for (const col of GHOST_HOUSE_INTERIOR_COLS) {
+  for (const row of anchors.interiorRows) {
+    for (const col of anchors.interiorCols) {
       grid[row][col] = 'ghost-house';
     }
   }
 }
 
-function stampTunnelsAndStart(grid: Grid): void {
-  grid[TUNNEL_ROW][TUNNEL_LEFT_COL] = 'empty';
-  grid[TUNNEL_ROW][TUNNEL_RIGHT_COL] = 'empty';
-  grid[KIRO_START.y][KIRO_START.x] = 'empty';
+function stampTunnelsAndStart(grid: Grid, anchors: Anchors): void {
+  grid[anchors.tunnelRow][anchors.tunnelLeftCol] = 'empty';
+  grid[anchors.tunnelRow][anchors.tunnelRightCol] = 'empty';
+  grid[anchors.kiroStart.y][anchors.kiroStart.x] = 'empty';
 }
 
 // ---------------------------------------------------------------------------
@@ -267,7 +280,8 @@ function stampTunnelsAndStart(grid: Grid): void {
  * Performs a BFS flood-fill starting from `kiroStart`.
  * Returns the set of reachable navigable tiles as a boolean grid.
  */
-function floodFill(grid: Grid, rows: number, cols: number): boolean[][] {
+function floodFill(grid: Grid, rows: number, cols: number, anchors: Anchors): boolean[][] {
+  const KIRO_START = anchors.kiroStart;
   const reached: boolean[][] = Array.from({ length: rows }, () =>
     Array(cols).fill(false),
   );
@@ -301,8 +315,8 @@ function floodFill(grid: Grid, rows: number, cols: number): boolean[][] {
  * Returns true if every navigable tile is reachable from kiroStart.
  * As a side-effect, converts any unreached navigable tile to 'wall'.
  */
-function enforceConnectivity(grid: Grid, rows: number, cols: number): boolean {
-  const reached = floodFill(grid, rows, cols);
+function enforceConnectivity(grid: Grid, rows: number, cols: number, anchors: Anchors): boolean {
+  const reached = floodFill(grid, rows, cols, anchors);
   let hadIsolated = false;
 
   for (let y = 0; y < rows; y++) {
@@ -316,7 +330,7 @@ function enforceConnectivity(grid: Grid, rows: number, cols: number): boolean {
 
   // After correction, verify no navigable tile remains isolated.
   if (hadIsolated) {
-    const reached2 = floodFill(grid, rows, cols);
+    const reached2 = floodFill(grid, rows, cols, anchors);
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < cols; x++) {
         if (isNavigable(grid[y][x]) && !reached2[y][x]) {
@@ -334,21 +348,22 @@ function enforceConnectivity(grid: Grid, rows: number, cols: number): boolean {
 // ---------------------------------------------------------------------------
 
 /** Returns true when (x, y) is one of the fixed tunnel exit tiles. */
-function isTunnelExit(x: number, y: number): boolean {
-  return y === TUNNEL_ROW && (x === TUNNEL_LEFT_COL || x === TUNNEL_RIGHT_COL);
+function isTunnelExit(x: number, y: number, anchors: Anchors): boolean {
+  return y === anchors.tunnelRow && (x === anchors.tunnelLeftCol || x === anchors.tunnelRightCol);
 }
 
 /**
  * Fills every navigable (empty) tile that is not a power pellet, ghost-house,
  * Kiro's start, or a tunnel exit with a dot.
  */
-function populateDots(grid: Grid, rows: number, cols: number): void {
+function populateDots(grid: Grid, rows: number, cols: number, anchors: Anchors): void {
+  const KIRO_START = anchors.kiroStart;
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
       if (
         grid[y][x] === 'empty' &&
         !(x === KIRO_START.x && y === KIRO_START.y) &&
-        !isTunnelExit(x, y)
+        !isTunnelExit(x, y, anchors)
       ) {
         grid[y][x] = 'dot';
       }
@@ -463,6 +478,9 @@ function placeGhostPellets(
 ): { x: number; y: number }[] {
   const positions: { x: number; y: number }[] = [];
   if (!(count > 0)) return positions;
+  // Spacing scales with maze size so small mazes can still fit the pellets
+  // well apart: min(GHOST_PELLET_MIN_SPACING, floor((cols + rows) / 6)).
+  const baseSpacing = Math.min(GHOST_PELLET_MIN_SPACING, Math.floor((cols + rows) / 6));
 
   const candidates: { x: number; y: number }[] = [];
   for (let y = 0; y < rows; y++) {
@@ -472,7 +490,7 @@ function placeGhostPellets(
   }
   shuffle(candidates, rand);
 
-  let spacing = GHOST_PELLET_MIN_SPACING;
+  let spacing = baseSpacing;
   for (;;) {
     for (const c of candidates) {
       if (positions.length >= count) break;
@@ -495,9 +513,12 @@ function placeGhostPellets(
 // Tunnel pair mapping
 // ---------------------------------------------------------------------------
 
-function buildTunnelPairs(): [{ x: number; y: number }, { x: number; y: number }][] {
+function buildTunnelPairs(anchors: Anchors): [{ x: number; y: number }, { x: number; y: number }][] {
   return [
-    [{ x: TUNNEL_LEFT_COL, y: TUNNEL_ROW }, { x: TUNNEL_RIGHT_COL, y: TUNNEL_ROW }],
+    [
+      { x: anchors.tunnelLeftCol, y: anchors.tunnelRow },
+      { x: anchors.tunnelRightCol, y: anchors.tunnelRow },
+    ],
   ];
 }
 
@@ -515,6 +536,7 @@ function buildTunnelPairs(): [{ x: number; y: number }, { x: number; y: number }
 export function generateMaze(options: MazeGeneratorOptions): MazeLayout {
   const cols = options.cols ?? MAZE_COLS;
   const rows = options.rows ?? MAZE_ROWS;
+  const anchors = computeAnchors(cols, rows);
 
   const MAX_ATTEMPTS = 10;
 
@@ -532,21 +554,36 @@ export function generateMaze(options: MazeGeneratorOptions): MazeLayout {
     const grid: Grid = createGrid(rows, cols, 'wall');
 
     // 1. DFS carve left half.
-    dfsCarveLeft(grid, rows, cols, complexity, rand);
+    dfsCarveLeft(grid, rows, cols, complexity, rand, anchors);
 
     // 2. Mirror to right half.
     mirrorLeftToRight(grid, rows, cols);
 
     // 3. Stamp fixed anchors (overwrites whatever DFS produced).
-    stampGhostHouse(grid);
-    stampTunnelsAndStart(grid);
+    stampGhostHouse(grid, anchors);
+    stampTunnelsAndStart(grid, anchors);
 
     // 4. Connectivity enforcement (single-pass correction).
-    const connected = enforceConnectivity(grid, rows, cols);
+    const connected = enforceConnectivity(grid, rows, cols, anchors);
     if (!connected) continue; // retry with derived seed
 
+    // 4b. Reject unplayable layouts: the Ghost House exit tile must be
+    // reachable, and at least 25% of tiles must be navigable. High complexity
+    // can otherwise collapse the carve to a handful of tiles. The final
+    // attempt (complexity 0) always passes.
+    const exitX = anchors.ghostHouseBounds.x + 2;
+    const exitY = anchors.ghostHouseBounds.y - 1;
+    let navigable = 0;
+    for (const row of grid) for (const t of row) if (isNavigable(t)) navigable++;
+    if (
+      attempt < MAX_ATTEMPTS - 1 &&
+      (!isNavigable(grid[exitY][exitX]) || navigable < rows * cols * 0.25)
+    ) {
+      continue;
+    }
+
     // 5. Populate dots first so placePowerPellets can select from dot tiles.
-    populateDots(grid, rows, cols);
+    populateDots(grid, rows, cols, anchors);
 
     // 6. Place power pellets (upgrades selected dot tiles to power-pellet).
     const powerPelletPositions = placePowerPellets(grid, rows, cols, options.pelletCount);
@@ -561,13 +598,13 @@ export function generateMaze(options: MazeGeneratorOptions): MazeLayout {
     );
 
     // 7. Build tunnel pairs.
-    const tunnelPairs = buildTunnelPairs();
+    const tunnelPairs = buildTunnelPairs(anchors);
 
     return {
       tiles: grid,
       tunnelPairs,
-      kiroStart: { ...KIRO_START },
-      ghostHouseBounds: { ...GHOST_HOUSE_BOUNDS },
+      kiroStart: { ...anchors.kiroStart },
+      ghostHouseBounds: { ...anchors.ghostHouseBounds },
       powerPelletPositions,
       ghostPelletPositions,
       seed,

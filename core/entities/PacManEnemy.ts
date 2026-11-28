@@ -7,6 +7,7 @@
 
 import { BASE_ENEMY_SPEED, TILE_SIZE } from '../config.js';
 import type { Direction, EnemySnapshot } from '../types.js';
+import { getActiveGeometry } from '../geometry.js';
 import type { KiroState } from './Kiro.js';
 
 // ---------------------------------------------------------------------------
@@ -67,25 +68,24 @@ export interface EnemyState {
 
 // ---------------------------------------------------------------------------
 // Ghost House layout
-// Ghost House enclosure: columns 12–15, rows 13–14 (design §3c)
 // Enemies are placed inside the enclosure before release.
 // ---------------------------------------------------------------------------
 
-/** Column index of the left wall of the Ghost House interior. */
-const GHOST_HOUSE_LEFT = 12;
-/** Row index of the top wall of the Ghost House interior. */
-const GHOST_HOUSE_TOP = 13;
-
 /**
- * Starting tile positions for each enemy inside the Ghost House.
+ * Starting tile positions for each enemy inside the Ghost House, derived from
+ * the active maze geometry (interior left column / top row).
  * Blinky starts at the exit threshold; the others are staggered inside.
+ * For the large preset: Blinky (13,13), Pinky (13,14), Inky (12,14), Clyde (14,14).
  */
-const GHOST_HOUSE_STARTS: Record<EnemyId, { x: number; y: number }> = {
-  blinky: { x: GHOST_HOUSE_LEFT + 1, y: GHOST_HOUSE_TOP },     // col 13, row 13 — exit threshold
-  pinky:  { x: GHOST_HOUSE_LEFT + 1, y: GHOST_HOUSE_TOP + 1 }, // col 13, row 14 — center
-  inky:   { x: GHOST_HOUSE_LEFT,     y: GHOST_HOUSE_TOP + 1 }, // col 12, row 14 — left slot
-  clyde:  { x: GHOST_HOUSE_LEFT + 2, y: GHOST_HOUSE_TOP + 1 }, // col 14, row 14 — right slot
-};
+function ghostHouseStarts(): Record<EnemyId, { x: number; y: number }> {
+  const { houseLeft, houseTop } = getActiveGeometry();
+  return {
+    blinky: { x: houseLeft + 1, y: houseTop },
+    pinky:  { x: houseLeft + 1, y: houseTop + 1 },
+    inky:   { x: houseLeft,     y: houseTop + 1 },
+    clyde:  { x: houseLeft + 2, y: houseTop + 1 },
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Release timers — Level 1 defaults (seconds)
@@ -183,7 +183,7 @@ export class PacManEnemy {
     releaseTimer: number,
     personality: EnemyPersonality,
   ): EnemyState {
-    const start = GHOST_HOUSE_STARTS[id];
+    const start = ghostHouseStarts()[id];
     return {
       id,
       tileX: start.x,
@@ -230,7 +230,7 @@ export function defaultReleaseTimer(id: EnemyId): number {
  * Returns the initial Ghost House tile for a given enemy ID.
  */
 export function ghostHouseStart(id: EnemyId): { x: number; y: number } {
-  return { ...GHOST_HOUSE_STARTS[id] };
+  return { ...ghostHouseStarts()[id] };
 }
 
 /**

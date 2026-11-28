@@ -8,6 +8,7 @@
  * Zero platform imports.
  */
 
+import { getActiveGeometry } from '../geometry.js';
 import type { KiroState } from './Kiro.js';
 import type { EnemyPersonality, EnemyState } from './PacManEnemy.js';
 
@@ -15,13 +16,17 @@ import type { EnemyPersonality, EnemyState } from './PacManEnemy.js';
 // Scatter corners (classic Pac-Man, design §5)
 // ---------------------------------------------------------------------------
 
-/** Scatter corner for each enemy (used when not in Chase mode). */
+/**
+ * Scatter corner for each enemy (used when not in Chase mode).
+ * Derived from the active maze size; for the large preset these are
+ * blinky (27, 0), pinky (0, 0), inky (27, 30), clyde (0, 30).
+ */
 export const SCATTER_CORNERS = {
-  blinky: { x: 27, y: 0 },   // top-right
-  pinky:  { x: 0,  y: 0 },   // top-left
-  inky:   { x: 27, y: 30 },  // bottom-right
-  clyde:  { x: 0,  y: 30 },  // bottom-left
-} as const;
+  get blinky() { const g = getActiveGeometry(); return { x: g.cols - 1, y: 0 }; },            // top-right
+  get pinky()  { return { x: 0, y: 0 }; },                                                     // top-left
+  get inky()   { const g = getActiveGeometry(); return { x: g.cols - 1, y: g.rows - 1 }; },  // bottom-right
+  get clyde()  { const g = getActiveGeometry(); return { x: 0, y: g.rows - 1 }; },           // bottom-left
+};
 
 // ---------------------------------------------------------------------------
 // Direction offset helper
@@ -139,7 +144,6 @@ export class InkyPersonality implements EnemyPersonality {
  */
 export class ClydePersonality implements EnemyPersonality {
   private static readonly CHASE_THRESHOLD = 8;
-  private static readonly SCATTER_CORNER = SCATTER_CORNERS.clyde;
 
   getTargetTile(
     enemy: EnemyState,
@@ -153,7 +157,7 @@ export class ClydePersonality implements EnemyPersonality {
     if (distance > ClydePersonality.CHASE_THRESHOLD) {
       return { x: kiro.tileX, y: kiro.tileY };
     }
-    return { ...ClydePersonality.SCATTER_CORNER };
+    return { ...SCATTER_CORNERS.clyde };
   }
 }
 

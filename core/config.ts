@@ -12,6 +12,23 @@ export const MAZE_COLS = 28;
 /** Maze height in tiles. */
 export const MAZE_ROWS = 31;
 
+/** Available maze size presets. `large` equals the original fixed size. */
+export type MazeSizePreset = 'small' | 'medium' | 'large';
+
+/**
+ * Maze dimensions per preset, in tiles. Columns must be even so the maze can
+ * be mirrored left-to-right. Fewer tiles at the same screen size means each
+ * tile is drawn larger.
+ */
+export const MAZE_SIZE_PRESETS: Record<MazeSizePreset, { cols: number; rows: number }> = {
+  small:  { cols: 20, rows: 21 },
+  medium: { cols: 24, rows: 25 },
+  large:  { cols: MAZE_COLS, rows: MAZE_ROWS },
+};
+
+/** Preset used when none is requested. */
+export const DEFAULT_MAZE_SIZE: MazeSizePreset = 'large';
+
 /** Kiro's movement speed at Level 1, in tiles per second. */
 export const BASE_KIRO_SPEED = 7.5;
 

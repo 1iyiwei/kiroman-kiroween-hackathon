@@ -23,11 +23,14 @@ import {
   BASE_KIRO_SPEED,
   BASE_ENEMY_SPEED,
   MAZE_COLS,
-  MAZE_ROWS,
+  MAZE_SIZE_PRESETS,
+  DEFAULT_MAZE_SIZE,
   kiroSpeedMultiplier,
   enemySpeedMultiplier,
   mazeComplexity,
 } from './config.js';
+import type { MazeSizePreset } from './config.js';
+import { deriveGeometry, setActiveGeometry, getActiveGeometry } from './geometry.js';
 import { generateMaze } from './MazeGenerator.js';
 import type { MazeLayout } from './MazeGenerator.js';
 import type {
@@ -208,17 +211,22 @@ export interface AdvanceLevelResult {
  * preserving them across the transition (Requirements 7.4).
  *
  * @param currentLevel  The level number that just completed (≥ 1).
+ * @param mazeSize      Maze size preset for the new maze (default: large).
  */
-export function advanceLevel(currentLevel: number): AdvanceLevelResult {
+export function advanceLevel(
+  currentLevel: number,
+  mazeSize: MazeSizePreset = DEFAULT_MAZE_SIZE,
+): AdvanceLevelResult {
   const newLevel = Math.max(1, Math.floor(currentLevel)) + 1;
   const config = computeLevelConfig(newLevel);
 
   const seed = (Date.now() & 0xffffffff) >>> 0;
 
+  const { cols, rows } = MAZE_SIZE_PRESETS[mazeSize];
   const maze = generateMaze({
     seed,
-    cols: MAZE_COLS,
-    rows: MAZE_ROWS,
+    cols,
+    rows,
     complexity: config.mazeComplexityValue,
     pelletCount: config.pelletCount,
   });
@@ -289,7 +297,13 @@ export class GameCore implements IGameCore {
   // Constructor
   // -------------------------------------------------------------------------
 
-  constructor() {
+  /** Active maze size preset; changed via `setMazeSize`. */
+  private mazeSize: MazeSizePreset;
+
+  constructor(options: { mazeSize?: MazeSizePreset } = {}) {
+    this.mazeSize = options.mazeSize && MAZE_SIZE_PRESETS[options.mazeSize]
+      ? options.mazeSize
+      : DEFAULT_MAZE_SIZE;
     // Set up theme registry and register all three themes (halloween as default).
     this.themeRegistry = new ThemeRegistry();
     registerHalloweenTheme(this.themeRegistry);
@@ -302,13 +316,7 @@ export class GameCore implements IGameCore {
     // Generate initial maze for level 1.
     const initialConfig = computeLevelConfig(1);
     const seed = (Date.now() & 0xffffffff) >>> 0;
-    this.mazeLayout = generateMaze({
-      seed,
-      cols: MAZE_COLS,
-      rows: MAZE_ROWS,
-      complexity: initialConfig.mazeComplexityValue,
-      pelletCount: initialConfig.pelletCount,
-    });
+    this.mazeLayout = this._generateMaze(seed, initialConfig);
 
     // Deep-copy the initial tile state so mutations don't affect `mazeLayout`.
     this.tiles = this.mazeLayout.tiles.map((row) => [...row]);
@@ -443,13 +451,7 @@ export class GameCore implements IGameCore {
     const config = computeLevelConfig(1);
     const seed = (Date.now() & 0xffffffff) >>> 0;
 
-    this.mazeLayout = generateMaze({
-      seed,
-      cols: MAZE_COLS,
-      rows: MAZE_ROWS,
-      complexity: config.mazeComplexityValue,
-      pelletCount: config.pelletCount,
-    });
+    this.mazeLayout = this._generateMaze(seed, config);
 
     this.tiles = this.mazeLayout.tiles.map((row) => [...row]);
 
@@ -464,6 +466,51 @@ export class GameCore implements IGameCore {
     this.gameState = createInitialGameState();
     this.scoring.reset();
     this.pendingGameInput = null;
+  }
+
+  // -------------------------------------------------------------------------
+  // Maze size
+  // -------------------------------------------------------------------------
+
+  /** Returns the active maze size preset. */
+  getMazeSize(): MazeSizePreset {
+    return this.mazeSize;
+  }
+
+  /**
+   * Changes the maze size preset and starts a fresh game session at the
+   * `start` screen with a newly generated maze (score and lives reset).
+   * Unknown presets are ignored.
+   */
+  setMazeSize(size: MazeSizePreset): void {
+    if (!MAZE_SIZE_PRESETS[size] || size === this.mazeSize) return;
+    this.mazeSize = size;
+    this.reset();
+  }
+
+  /** Generates a maze for the active preset and publishes its geometry. */
+  private _generateMaze(seed: number, config: LevelConfig): MazeLayout {
+    const { cols, rows } = MAZE_SIZE_PRESETS[this.mazeSize];
+    const layout = generateMaze({
+      seed,
+      cols,
+      rows,
+      complexity: config.mazeComplexityValue,
+      pelletCount: config.pelletCount,
+    });
+    this._applyGeometry(layout);
+    return layout;
+  }
+
+  /** Publishes the maze's anchors (Ghost House, exit, size) to the systems. */
+  private _applyGeometry(layout: MazeLayout): void {
+    setActiveGeometry(
+      deriveGeometry(
+        layout.tiles[0]?.length ?? 0,
+        layout.tiles.length,
+        layout.ghostHouseBounds,
+      ),
+    );
   }
 
   // -------------------------------------------------------------------------
@@ -704,9 +751,10 @@ export class GameCore implements IGameCore {
    * Requirements: 7.4
    */
   private _applyNewLevel(): void {
-    const result = advanceLevel(this.level);
+    const result = advanceLevel(this.level, this.mazeSize);
     this.level = result.newLevel;
     this.mazeLayout = result.maze;
+    this._applyGeometry(this.mazeLayout);
     this.tiles = this.mazeLayout.tiles.map((row) => [...row]);
 
     // Reset Kiro to new maze start with updated speed.
@@ -865,8 +913,9 @@ function clampTile(
   tileX: number,
   tileY: number,
 ): { clamped: boolean; clampedX: number; clampedY: number } {
-  const clampedX = Math.max(0, Math.min(MAZE_COLS - 1, tileX));
-  const clampedY = Math.max(0, Math.min(MAZE_ROWS - 1, tileY));
+  const { cols, rows } = getActiveGeometry();
+  const clampedX = Math.max(0, Math.min(cols - 1, tileX));
+  const clampedY = Math.max(0, Math.min(rows - 1, tileY));
   const clamped = clampedX !== tileX || clampedY !== tileY;
   return { clamped, clampedX, clampedY };
 }
