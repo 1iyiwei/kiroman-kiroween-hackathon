@@ -21,6 +21,8 @@
 import { TILE_SIZE, MAZE_COLS, MAZE_ROWS, GHOST_MODE_ALPHA } from '@core';
 // MAZE_COLS/MAZE_ROWS are only the initial size; draw() resizes from the snapshot.
 import type { Direction, EnemySnapshot, GameSnapshot, Theme } from '@core';
+import { cssPxToUnits, fitFontSize } from './canvasSizing.js';
+import type { TextScale } from './canvasSizing.js';
 
 import { drawWalls } from './WallRenderer';
 
@@ -313,7 +315,22 @@ export class Renderer {
     lines.push(msg);
     if (snapshot.status === 'game-over') lines.push('PRESS SPACE OR SWIPE TO RESTART');
 
-    const lineH = 24;
+    // Font sizes follow the window size (CSS px), not the maze size, and each
+    // line shrinks to fit 92% of the width.
+    const scale = this.textScale?.();
+    const base = scale ? cssPxToUnits(scale.fontCssPx, scale.cssPerUnit) : 12;
+    const maxW = this.width * 0.92;
+    const fonts = lines.map((line) => {
+      const bold = line === msg;
+      const start = bold ? base * 1.35 : base;
+      const size = fitFontSize(start, start * 0.4, (n) => {
+        ctx.font = `${bold ? 'bold ' : ''}${n.toFixed(2)}px monospace`;
+        return ctx.measureText(line).width <= maxW;
+      });
+      return `${bold ? 'bold ' : ''}${size.toFixed(2)}px monospace`;
+    });
+
+    const lineH = base * 2;
     const cy = this.height / 2;
     const top = cy - (lines.length * lineH) / 2;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
@@ -322,12 +339,19 @@ export class Renderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     lines.forEach((line, i) => {
-      ctx.font = line === msg ? 'bold 16px monospace' : '12px monospace';
+      ctx.font = fonts[i];
       ctx.fillText(line, this.width / 2, top + lineH * i + lineH / 2);
     });
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
   }
+
+  /** Supplies the text scale used for overlay fonts (see canvasSizing.TextScale). */
+  setTextScale(fn: () => TextScale): void {
+    this.textScale = fn;
+  }
+
+  private textScale?: () => TextScale;
 
   /** Draws frame `index` (wrapped) of a horizontal strip of square frames. */
   private drawFrame(

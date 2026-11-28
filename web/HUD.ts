@@ -9,6 +9,8 @@
  */
 
 import type { HUDSnapshot, ScoreEvent } from '@core';
+import { cssPxToUnits, fitFontSize } from './canvasSizing.js';
+import type { TextScale } from './canvasSizing.js';
 
 /** Subset of CanvasRenderingContext2D used by the HUD (keeps it testable without a DOM). */
 export interface HUDContext {
@@ -18,6 +20,7 @@ export interface HUDContext {
   textBaseline: CanvasTextBaseline;
   fillRect(x: number, y: number, w: number, h: number): void;
   fillText(text: string, x: number, y: number): void;
+  measureText(text: string): { width: number };
   beginPath(): void;
   arc(x: number, y: number, r: number, start: number, end: number): void;
   lineTo(x: number, y: number): void;
@@ -41,8 +44,12 @@ export interface HUDOptions {
   width: number;
   /** Height in pixels of the HUD strip at the top of the canvas. */
   height: number;
-  /** Size in pixels of one Kiro life icon. */
-  iconSize?: number;
+  /**
+   * Returns the current text scale. When given, the font is sized in CSS
+   * pixels from the window (not in maze tiles), so small mazes don't get
+   * oversized, crowded text. Without it a 12-unit font is used.
+   */
+  textScale?: () => TextScale;
   /** Fallback frame size when the sprite image does not report its height. */
   spriteFrameSize?: number;
   /** Resolves a theme id (HUDSnapshot.theme) to a display name. Falls back to the id. */
@@ -65,8 +72,11 @@ export function formatGhostModeText(secondsLeft: number): string | null {
   return secondsLeft > 0 ? `GHOST ${secondsLeft.toFixed(1)}s` : null;
 }
 
+/** Font size limits in CSS pixels after fitting; below MIN the theme name is dropped. */
+const MIN_FONT_CSS_PX = 9;
+
 export class HUD {
-  private readonly iconSize: number;
+  private iconSize = 16;
   private readonly spriteFrameSize: number;
   private view: HUDView = { score: 0, lives: 0, level: 1, themeName: '', ghostModeSecondsLeft: 0 };
 
@@ -74,7 +84,6 @@ export class HUD {
     private readonly ctx: HUDContext,
     private readonly options: HUDOptions,
   ) {
-    this.iconSize = options.iconSize ?? 16;
     this.spriteFrameSize = options.spriteFrameSize ?? 16;
   }
 
@@ -112,36 +121,68 @@ export class HUD {
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, width, height);
 
+    // Font size: base size in CSS px (proportional to the window) converted to
+    // logical units, limited so two rows fit in the strip.
+    const scale = this.options.textScale?.();
+    const unitsPerCss = scale ? cssPxToUnits(1, scale.cssPerUnit) : 1;
+    const start = Math.min(scale ? scale.fontCssPx * unitsPerCss : 12, height * 0.38);
+    const min = Math.min(MIN_FONT_CSS_PX * unitsPerCss, start);
+
+    const pad = 4;
+    const gap = Math.max(2, start * 0.6);
+    const count = Math.max(0, Math.floor(lives));
+    const scoreText = `SCORE ${score}`;
+    const fullCenter = `LVL ${level}  ${themeName}`;
+    const shortCenter = `LVL ${level}`;
+
+    const setFont = (size: number) => { ctx.font = `${size.toFixed(2)}px monospace`; };
+    const iconFor = (size: number) => Math.min(size * 1.25, height * 0.45);
+    const livesWidth = (size: number) => count * (iconFor(size) + 2);
+    // The top row fits when the centered text clears the score (left) and lives (right).
+    const fits = (size: number, center: string) => {
+      setFont(size);
+      const half = ctx.measureText(center).width / 2;
+      const left = pad + ctx.measureText(scoreText).width + gap;
+      const right = width - pad - livesWidth(size) - gap;
+      return left <= width / 2 - half && width / 2 + half <= right;
+    };
+
+    let center = fullCenter;
+    let size = fitFontSize(start, min, (n) => fits(n, fullCenter));
+    if (!fits(size, fullCenter)) {
+      // Too narrow for the theme name: show only the level, then fit again.
+      center = shortCenter;
+      size = fitFontSize(start, min * 0.8, (n) => fits(n, shortCenter));
+    }
+    setFont(size);
+    this.iconSize = iconFor(size);
+
     ctx.fillStyle = '#fff';
-    ctx.font = '12px monospace';
     ctx.textBaseline = 'middle';
 
-    // Two rows so the HUD fits narrow (small preset) mazes:
-    // top row = score + level/theme, bottom row = ghost mode countdown.
+    // Two rows: top = score, level/theme, lives; bottom = ghost mode countdown.
     const topY = height * 0.33;
     const bottomY = height * 0.75;
 
     ctx.textAlign = 'left';
-    ctx.fillText(`SCORE ${score}`, 4, topY);
+    ctx.fillText(scoreText, pad, topY);
 
     ctx.textAlign = 'center';
-    ctx.fillText(`LVL ${level}  ${themeName}`, width / 2, topY);
+    ctx.fillText(center, width / 2, topY);
 
     // Ghost mode countdown (hidden when inactive), left side below the score.
     const ghostText = formatGhostModeText(ghostModeSecondsLeft);
     if (ghostText !== null) {
       ctx.fillStyle = '#8cf';
       ctx.textAlign = 'left';
-      ctx.fillText(ghostText, 4, bottomY);
+      ctx.fillText(ghostText, pad, bottomY);
       ctx.fillStyle = '#fff';
     }
 
-    // Lives: row of Kiro icons, right-aligned.
-    const gap = 2;
-    const count = Math.max(0, Math.floor(lives));
-    const iconY = (height - this.iconSize) / 2;
+    // Lives: row of Kiro icons, right-aligned on the top row.
+    const iconY = topY - this.iconSize / 2;
     for (let i = 0; i < count; i++) {
-      const x = width - 4 - (count - i) * (this.iconSize + gap) + gap;
+      const x = width - pad - (count - i) * (this.iconSize + 2) + 2;
       this.drawLifeIcon(x, iconY);
     }
     ctx.textAlign = 'left';

@@ -18,7 +18,8 @@ import type { GameSnapshot, MazeSize, MazeSizePreset, Theme } from '@core';
 import { Renderer } from './Renderer.js';
 import { HUD } from './HUD.js';
 import { InputAdapter } from './InputAdapter.js';
-import { computeBackingSize, computeFitSize } from './canvasSizing.js';
+import { baseFontCssPx, computeBackingSize, computeFitSize } from './canvasSizing.js';
+import type { TextScale } from './canvasSizing.js';
 
 /** Height in pixels reserved below/above the maze for the HUD. */
 export const HUD_HEIGHT = 32;
@@ -219,10 +220,19 @@ async function main(): Promise<void> {
   // All sprite sheets must be loaded before the loop starts (Req 8.5).
   let currentAssets = await preloadTheme(theme);
 
+  // Text is sized in CSS pixels from the window, then converted to the
+  // logical units the game is drawn in.
+  const textScale = (): TextScale => ({
+    cssPerUnit: (parseFloat(canvas.style.width) || canvas.clientWidth) / logicalSize().width,
+    fontCssPx: baseFontCssPx(window.innerWidth, window.innerHeight),
+  });
+
   const renderer = new Renderer(ctx, currentAssets, HUD_HEIGHT);
+  renderer.setTextScale(textScale);
   const hud = new HUD(ctx, {
     width: logicalSize().width,
     height: HUD_HEIGHT,
+    textScale,
     themeName: (id) => { const t = themeRegistry.getActive(); return t.id === id ? t.displayName : id; },
     kiroSprite: () => currentAssets.get(themeRegistry.getActive().assets.kiroSpriteSheet) ?? null,
   });
