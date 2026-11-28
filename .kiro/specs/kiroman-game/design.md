@@ -597,6 +597,151 @@ Frightened mode runs independently. While `ghostModeTimer > 0`, `CollisionSystem
 
 ---
 
+## Theme Skins and Crisp Rendering Extension (Requirement 13)
+
+This section changes only the Web Frontend (`web/`), the three theme files (asset path extensions), and adds static assets under `web/public/assets/`. The Game Core logic is untouched. No external research was required; the approach uses standard Canvas 2D APIs (`setTransform`, `imageSmoothingQuality`) and `window.devicePixelRatio`.
+
+### Design Decisions
+
+| Decision | Choice | Rationale |
+|---|---|---|
+| Backing store sizing | `round(cssSize × devicePixelRatio)` per axis | Gives one backing pixel per physical pixel, so strokes and SVG rasters are not upscaled by CSS (Req 13.1). |
+| Drawing coordinates | Keep drawing in the 448-wide Logical_Canvas; call `ctx.setTransform(s, 0, 0, s, 0, 0)` with `s = backingWidth / 448` at the start of each frame | Renderer and HUD code keep their current coordinates (Req 13.2). |
+| Smoothing | `imageSmoothingEnabled = true`, `imageSmoothingQuality = 'high'`; remove `image-rendering` CSS | Pixel-art nearest-neighbor filtering causes the blocky look for vector art (Req 13.3, 13.4). |
+| Resize and DPR change | `resize` listener plus a `matchMedia('(resolution: <dpr>dppx)')` listener re-armed after each change; both call one `applyCanvasSize()` | `resize` does not fire on every DPR change (for example, moving the window between monitors), and the media query does (Req 13.5, 13.6). |
+| Sprite convention | Every sprite is one SVG Sprite_Strip: height = frame size, width = frame count × height, frames left to right | This is what `Renderer.drawFrame` already assumes, so single-frame (count 1) and multi-frame sprites share one code path and no new Theme fields are needed (Req 13.7–13.9). |
+| Authoring resolution | Frame size 64 units (`width="N*64" height="64"`), `viewBox="0 0 N*64 64"` | `drawImage` rasterizes an SVG at its natural size. A 64-unit frame drawn into 16 logical units stays sharp up to a scale factor of 4 (for example, DPR 2 with a 2× CSS scale). |
+| Wall rendering | Procedural, theme-colored neon walls drawn by a `WallRenderer` helper. `mazeTileSet` stays a required slot and holds a single-frame SVG that is used only as an optional texture drawn inside wall cells. | Procedural walls join into continuous rounded outlines that a per-tile sprite cannot achieve without a 16-piece autotile set, and geometry stays theme independent (Req 13.18, 13.19, 11.4). |
+| Frightened sprite order | Food item sprite first, then the `frightened` sheet, then the placeholder rectangle | The current code tries the `frightened` sheet first, so the per-enemy food items required by Requirement 4.3 would never show once that sheet exists (Req 13.20). |
+| Asset file naming | Keep the existing names and only change `.png` to `.svg` | Smallest change to theme files; names differ between themes (`enemy-blinky.svg` vs `blinky.svg`) and the README table lists them (Req 13.10). |
+| Theme switching | Add a `T` key that cycles the registered themes; switching preloads the Theme (cached per theme path), then calls `renderer.setAssets` and the theme-aware HUD callbacks | `main.ts` currently preloads only the active theme, so a switch needs preload plus an asset swap (Req 13.21, 13.23). |
+
+### Module Changes
+
+| Module | Change |
+|---|---|
+| `web/canvasSizing.ts` (new) | Pure helpers: `computeBackingSize(cssWidth, cssHeight, dpr)` and `computeFitSize(viewportW, viewportH, logicalW, logicalH)`; no DOM access. |
+| `web/main.ts` | Use `applyCanvasSize()` on load, `resize`, and DPR change; remove `imageSmoothingEnabled = false`; make `preloadTheme` cache results per theme id; add theme cycling on `T`; keep per-asset fallback on load error. |
+| `web/index.html` | Remove `image-rendering` declarations from `#game-canvas`. |
+| `web/Renderer.ts` | Constructor takes the logical size; `draw()` calls `ctx.setTransform` from the current backing width; smoothing enabled; `drawFrame` uses `naturalWidth`/`naturalHeight` and a pure `selectFrame(index, width, height)`; frightened order change implemented as the pure helper `chooseFrightenedSprite(theme, enemyId, assets)`; maze walls drawn through `WallRenderer`. |
+| `web/WallRenderer.ts` (new) | Draws wall outlines and glow for a `MazeSnapshot` and a `wallColor`; optionally tiles the `mazeTileSet` texture inside walls. |
+| `web/HUD.ts` | Read the frame size from the sprite image at draw time instead of the constructor option, so a theme switch needs no HUD rebuild. |
+| `core/themes/halloween.ts`, `thanksgiving.ts`, `christmas.ts` | Change every asset path from `.png` to `.svg`. |
+| `web/public/assets/<theme>/*.svg` (new) | Hand-authored vector Skin for each theme. |
+| `README.md` | Add the "Adding or replacing a skin" section. |
+
+### Sprite Convention
+
+```
+Sprite_Strip file (SVG)
+  width  = frames × 64
+  height = 64
+  viewBox = "0 0 (frames × 64) 64"
+  frame i occupies x ∈ [i × 64, (i + 1) × 64)
+```
+
+| Slot | Frames | Content |
+|---|---|---|
+| `kiroSpriteSheet` | 4 | Mouth closed, half open, open, half open; facing right (Renderer rotates and mirrors for other directions). |
+| `enemySpriteSheets.normal.*` | 2 | Body wobble (feet or wings shifted between frames); facing neutral. |
+| `enemySpriteSheets.frightened` | 2 | Generic scared food blob; fallback for food item sprites. |
+| `mazeTileSet` | 1 | Optional wall texture, transparent where no texture is wanted. |
+| `dotSprite`, `powerPelletSprite`, `ghostPelletSprite` | 1 | Item centered in the frame with transparent margin. |
+| `foodItemSprites[0..3]` | 1 | One food item per enemy slot. |
+
+Every SVG uses only shapes, gradients, and strokes, with no embedded raster images, no scripts, and no external references, so the file renders identically as an `Image` source in all browsers.
+
+### Frame Selection
+
+```typescript
+/** Returns the source rectangle x offset and frame size for an animation index. */
+export function selectFrame(index: number, imgWidth: number, imgHeight: number) {
+  const size = imgHeight > 0 ? imgHeight : TILE_SIZE;
+  const count = Math.max(1, Math.floor(imgWidth / size));
+  const frame = ((Math.floor(index) % count) + count) % count;
+  return { sx: frame * size, size, count };
+}
+```
+
+`Renderer.drawFrame` calls `selectFrame` and then `drawImage(img, sx, 0, size, size, dx, dy, dw, dh)`. A single-frame image yields `count = 1` and `sx = 0` for every index.
+
+### Canvas Sizing
+
+```typescript
+export function computeBackingSize(cssW: number, cssH: number, dpr: number) {
+  const r = dpr > 0 ? dpr : 1;
+  return { width: Math.max(1, Math.round(cssW * r)), height: Math.max(1, Math.round(cssH * r)) };
+}
+```
+
+`applyCanvasSize()` computes the CSS size with the existing fit logic (viewport fill at the Logical_Canvas aspect ratio), sets `canvas.style.width/height`, sets `canvas.width/height` from `computeBackingSize`, and stores the resulting scale `canvas.width / 448`. Setting `canvas.width` resets the context state, so `applyCanvasSize()` also re-enables smoothing. The Renderer calls `ctx.setTransform(scale, 0, 0, scale, 0, 0)` at the start of every `draw()`, which makes the transform independent of context resets.
+
+```mermaid
+flowchart LR
+  A[load / resize / DPR media query] --> B[applyCanvasSize]
+  B --> C[CSS size fit to viewport]
+  B --> D[backing store = css x dpr]
+  D --> E[renderer.draw: setTransform scale]
+  E --> F[draw in 448-wide logical units]
+```
+
+### Wall Rendering
+
+`WallRenderer` converts the `wall` tiles into rounded neon segments:
+
+1. For each wall tile, draw a rounded rectangle inset by 2 logical units.
+2. For each wall neighbor (right, down), draw a bridging rectangle between the two insets so adjacent tiles merge without seams.
+3. Fill with `wallColor` at 25% alpha and stroke with `wallColor` at 2 logical units, with `shadowColor = wallColor` and `shadowBlur = 6` for the glow. Reset the shadow after drawing walls so other layers are not affected.
+4. When the `mazeTileSet` image is loaded, draw it clipped to the wall cells at 30% alpha.
+
+The geometry step is a pure function, `computeWallSegments(tiles): WallSegment[]`, that returns the inset rectangles and bridges in logical units and takes no color; the draw step applies `wallColor` to its output. Only `tiles` and `wallColor` are inputs, so two Themes produce identical wall positions (Requirement 13.19). The Ghost House border tiles are `wall` tiles and use the same style.
+
+### Halloween Skin
+
+| Slot | Art |
+|---|---|
+| Kiro | Round orange pumpkin with a carved smile, a small green stem, and a ghost-hunter scarf; the mouth cycle drives frames 0–3. |
+| Blinky (red) | Red pumpkin-faced ghost with a jagged grin. |
+| Pinky (pink) | Pink bat with spread wings; wings flap between the two frames. |
+| Inky (cyan) | Cyan sheet ghost with a wavy hem. |
+| Clyde (orange) | Orange spider with legs that shift between frames. |
+| Frightened | Pale blue-and-white blob with a wavy mouth. |
+| Walls (`wallColor` `#ff6600`) | Orange neon glow; the maze tile texture adds faint purple (`#6a1b9a`) cobweb lines. |
+| Dot | Small warm-white candy crumb. |
+| Power pellet | Large glowing orange candy orb. |
+| Ghost pellet | Cyan ghost silhouette with a white glow. |
+| Food items | Candy corn (yellow, orange, white), ghost-shaped cookie, pumpkin candy, spider candy. |
+
+### Thanksgiving and Christmas Skins
+
+Both Skins use the same slot list and frame counts with simpler art built from fewer shapes.
+
+| Slot | Thanksgiving (palette brown, orange, gold) | Christmas (palette red, green, white) |
+|---|---|---|
+| Kiro | Turkey with a fan tail and open beak | Snowman with a top hat and a carrot nose |
+| Four enemies | Pilgrim hat figures in red, pink, teal, and orange | Elves in red, pink, blue, and orange |
+| Frightened | Pale cream blob | Pale ice-blue blob |
+| Walls | Orange (`#FFA500`) neon | Red (`#cc0000`) neon |
+| Dot, power pellet, ghost pellet | Seed, pumpkin orb, leaf ghost | Snow dot, ornament orb, snowflake ghost |
+| Food items | Turkey leg, pie slice, cornucopia, cranberry sauce | Candy cane, ornament, gingerbread man, snowflake |
+
+### Asset Loading and Theme Switching
+
+`preloadTheme(theme)` already resolves every path and omits failed images, which the Renderer treats as missing and replaces with a placeholder. The extension adds:
+
+- A per-theme cache (`Map<themeId, LoadedAssets>`) so switching back to a theme does not reload.
+- `switchTheme(id)`: await `preloadTheme`, then `core.setTheme(id)`, `themeRegistry.setActive(id)`, and `renderer.setAssets(assets)` in one synchronous step so the first frame after the switch uses the new Skin and the new `backgroundColor` together.
+- Until the new assets resolve, the previous Theme keeps rendering, so no frame draws a partly loaded Skin.
+
+### Error Handling
+
+- A missing or malformed SVG triggers `img.onerror`; the path is logged once with `console.warn` and omitted from the asset map, so the Renderer draws the placeholder shape for that slot.
+- An SVG with zero natural height falls back to `TILE_SIZE` as the frame size in `selectFrame`.
+- A `devicePixelRatio` of 0 or a non-finite value is treated as 1 in `computeBackingSize`.
+- If `matchMedia` is unavailable, only the `resize` listener runs; DPR changes are then picked up on the next resize.
+
+---
+
 ## Correctness Properties
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a system — essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
@@ -888,6 +1033,38 @@ Frightened mode runs independently. While `ghostModeTimer > 0`, `CollisionSystem
 
 ---
 
+### Property 37: Backing store size equals CSS size times device pixel ratio
+
+*For any* positive CSS width and height and any positive finite device pixel ratio, `computeBackingSize` SHALL return width `max(1, round(cssWidth × dpr))` and height `max(1, round(cssHeight × dpr))`.
+
+**Validates: Requirements 13.1, 13.5, 13.6**
+
+---
+
+### Property 38: Frame selection is modular and independent of frame size
+
+*For any* image width, positive image height, and integer animation index (including negative values), `selectFrame` SHALL return `size` equal to the image height, `count` equal to `max(1, floor(width / height))`, a source x offset equal to `size × (index mod count)` in the range `[0, size × count)`, and the offset 0 whenever `count` is 1.
+
+**Validates: Requirements 13.7, 13.8, 13.9**
+
+---
+
+### Property 39: Wall geometry is independent of the theme
+
+*For any* maze tile grid, `computeWallSegments` SHALL return the same segment list on every call, and the segments SHALL cover exactly the tiles equal to `wall` (every wall tile has a segment and no other tile does).
+
+**Validates: Requirements 13.18, 13.19**
+
+---
+
+### Property 40: Frightened sprite precedence
+
+*For any* enemy in Frightened Mode and any subset of loaded assets, the sprite slot chosen by the Renderer SHALL be the enemy's food item sprite when it is loaded, otherwise the frightened sheet when it is loaded, otherwise the placeholder.
+
+**Validates: Requirements 13.20, 13.22**
+
+---
+
 The theme completeness test from the base game is extended: for any registered theme, `ghostPelletSprite` SHALL also be non-null and non-empty (validates Requirement 12.18).
 
 ---
@@ -953,5 +1130,11 @@ Property tests verify invariants that must hold for all valid inputs. Each test 
 | 34 — Ghost mode cleared on resets | Timer = 0 after reset paths | Random ghost timers, reset path |
 | 35 — Level complete includes ghost pellets | Complete iff no ghost pellets | Random tile grids |
 | 36 — Snapshot consistency | Positions match tiles; flag matches timer | Random game states |
+| 37 — Backing store size | `round(css × dpr)` per axis | Random CSS sizes, dpr 0.5–4 |
+| 38 — Frame selection | Modular index, offset 0 for single frame | Random widths, heights, indices (including negative) |
+| 39 — Wall geometry theme independent | Segments depend only on tiles and cover exactly wall tiles | Random tile grids from seeded mazes |
+| 40 — Frightened sprite precedence | Food item, then frightened sheet, then placeholder | Random subsets of loaded assets, all four enemy IDs |
 
 Ghost pellet unit tests (example-based): default maze has 2 ghost pellets; ghost pellet and power pellet both consumed leaves frightened timers running while eating is disabled; ghost mode expiry inside a wall moves Kiro to a known nearest open tile in a hand-built maze; each of the three themes defines `ghostPelletSprite`; the Renderer draws a placeholder when the ghost pellet sprite is missing; the HUD shows the ghost mode countdown only while ghost mode is active. Property tests use fast-check with at least 100 iterations and the tag format **Feature: kiroman-game, Property N: \<title\>**.
+
+Skin and rendering tests (Requirement 13) are example-based or smoke tests where the behavior does not vary with input: every asset path of each registered theme ends in `.svg`; every referenced file exists under `web/public/assets/<theme>/`; each SVG has a root `width` and `height` with width an integer multiple of height, matching the frame counts in the Sprite Convention table (Kiro 4, normal enemies 2, all others 1); no SVG contains `<image`, `<script`, or `href` pointing to an external URL; `canvasSizing` returns the expected size for DPR 1, 1.5, and 2 on a 1280×720 viewport; with a mock canvas context, `draw()` calls `setTransform` with the scale `backingWidth / 448` and leaves `imageSmoothingEnabled` true; `index.html` contains no `image-rendering` declaration; `preloadTheme` omits a path whose image errors and still resolves the others; `switchTheme` leaves the previous assets in place until the new ones resolve. Visual quality of the artwork is checked by manual review and is outside automated tests.

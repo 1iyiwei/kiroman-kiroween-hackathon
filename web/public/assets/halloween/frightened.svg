@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64" viewBox="0 0 128 64">
+<defs><radialGradient id="fb" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#7a8cff"/><stop offset="0.6" stop-color="#2a36c8"/><stop offset="1" stop-color="#121a6e"/></radialGradient></defs>
+<g transform="translate(0 0)"><ellipse cx="32" cy="59" rx="17" ry="2.5" fill="#000" opacity="0.35"/>
+<path d="M10 55 L10 30 C10 16 20 8 32 8 C44 8 54 16 54 30 L54 55 Q48.5 60 43.0 55 Q37.5 50 32.0 55 Q26.5 60 21.0 55 Q15.5 50 10.0 55 Z" fill="url(#fb)" stroke="#0a0f4a" stroke-width="2" stroke-linejoin="round"/>
+<ellipse cx="21" cy="18" rx="5.5" ry="3" fill="#fff" opacity="0.3" transform="rotate(-35 21 18)"/>
+<circle cx="23" cy="29" r="4" fill="#fff"/><circle cx="41" cy="29" r="4" fill="#fff"/>
+<path d="M14 44 L20 39 L26 44 L32 39 L38 44 L44 39 L50 44" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></g>
+<g transform="translate(64 0)"><ellipse cx="32" cy="59" rx="17" ry="2.5" fill="#000" opacity="0.35"/>
+<path d="M10 55 L10 30 C10 16 20 8 32 8 C44 8 54 16 54 30 L54 55 Q48.5 50 43.0 55 Q37.5 60 32.0 55 Q26.5 50 21.0 55 Q15.5 60 10.0 55 Z" fill="url(#fb)" stroke="#0a0f4a" stroke-width="2" stroke-linejoin="round"/>
+<ellipse cx="21" cy="18" rx="5.5" ry="3" fill="#fff" opacity="0.3" transform="rotate(-35 21 18)"/>
+<circle cx="23" cy="29" r="4" fill="#ffd0d0"/><circle cx="41" cy="29" r="4" fill="#ffd0d0"/>
+<path d="M14 44 L20 39 L26 44 L32 39 L38 44 L44 39 L50 44" fill="none" stroke="#ffd0d0" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></g>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64" viewBox="0 0 128 64">
+<g transform="translate(0 0)">
+<path d="M10 56 V30 A22 22 0 0 1 54 30 V56 q-2.8 8 -5.5 2 t-5.5 -2 q-2.8 8 -5.5 2 t-5.5 -2 q-2.8 8 -5.5 2 t-5.5 -2 q-2.8 8 -5.5 2 t-5.5 -2 Z" fill="#3FB8C9" stroke="#176270" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M18 38 L32 48 L46 38 L46 34 L18 34Z" fill="#FFF8E7" stroke="#3E2A14" stroke-width="1.5" stroke-linejoin="round"/>
+<ellipse cx="24" cy="28" rx="5" ry="6" fill="#fff"/><ellipse cx="40" cy="28" rx="5" ry="6" fill="#fff"/>
+<circle cx="25.0" cy="29" r="2.5" fill="#2B1608"/><circle cx="41.0" cy="29" r="2.5" fill="#2B1608"/>
+<path d="M14 18 H50 L46 2 H18 Z" fill="#2B2B2B" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/>
+<rect x="10" y="16" width="44" height="5" rx="2" fill="#2B2B2B" stroke="#000" stroke-width="1.5"/>
+<rect x="18" y="10" width="28" height="5" fill="#8B4513"/><rect x="28" y="8.5" width="8" height="8" fill="#FFD700" stroke="#7A5A00" stroke-width="1"/><rect x="30.5" y="11" width="3" height="3" fill="#2B2B2B"/>
+<circle cx="32" cy="50" r="2" fill="#FFD700"/>
+
+</g>
+<g transform="translate(64 0)">
+<path d="M10 56 V30 A22 22 0 0 1 54 30 V56 q-2.8 10.5 -5.5 4.5 t-5.5 -4.5 q-2.8 5.5 -5.5 -0.5 t-5.5 0.5 q-2.8 10.5 -5.5 4.5 t-5.5 -4.5 q-2.8 5.5 -5.5 -0.5 t-5.5 0.5 Z" fill="#3FB8C9" stroke="#176270" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M18 38 L32 48 L46 38 L46 34 L18 34Z" fill="#FFF8E7" stroke="#3E2A14" stroke-width="1.5" stroke-linejoin="round"/>
+<ellipse cx="24" cy="28" rx="5" ry="6" fill="#fff"/><ellipse cx="40" cy="28" rx="5" ry="6" fill="#fff"/>
+<circle cx="26.2" cy="29" r="2.5" fill="#2B1608"/><circle cx="42.2" cy="29" r="2.5" fill="#2B1608"/>
+<path d="M14 18 H50 L46 2 H18 Z" fill="#2B2B2B" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/>
+<rect x="10" y="16" width="44" height="5" rx="2" fill="#2B2B2B" stroke="#000" stroke-width="1.5"/>
+<rect x="18" y="10" width="28" height="5" fill="#8B4513"/><rect x="28" y="8.5" width="8" height="8" fill="#FFD700" stroke="#7A5A00" stroke-width="1"/><rect x="30.5" y="11" width="3" height="3" fill="#2B2B2B"/>
+<circle cx="32" cy="50" r="2" fill="#FFD700"/>
+
+</g>
+</svg>

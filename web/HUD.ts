@@ -43,7 +43,7 @@ export interface HUDOptions {
   height: number;
   /** Size in pixels of one Kiro life icon. */
   iconSize?: number;
-  /** Size in pixels of one frame in the Kiro sprite sheet (frame 0 is used for icons). */
+  /** Fallback frame size when the sprite image does not report its height. */
   spriteFrameSize?: number;
   /** Resolves a theme id (HUDSnapshot.theme) to a display name. Falls back to the id. */
   themeName?: (themeId: string) => string;
@@ -142,7 +142,10 @@ export class HUD {
     const { ctx, iconSize } = this;
     const sheet = this.options.kiroSprite?.() ?? null;
     if (sheet) {
-      const f = this.spriteFrameSize;
+      // Frames are square, so the frame size is the current image's height (read per draw,
+      // so a theme switch needs no HUD rebuild).
+      const img = sheet as { naturalHeight?: number; height?: number };
+      const f = img.naturalHeight || img.height || this.spriteFrameSize;
       ctx.drawImage(sheet, 0, 0, f, f, x, y, iconSize, iconSize);
       return;
     }

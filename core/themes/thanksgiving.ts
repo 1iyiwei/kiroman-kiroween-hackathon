@@ -15,30 +15,30 @@ import type { ThemeRegistry } from './ThemeRegistry.js';
 // ---------------------------------------------------------------------------
 
 const assets: ThemeAssets = {
-  kiroSpriteSheet: 'assets/thanksgiving/kiro.png',
+  kiroSpriteSheet: 'assets/thanksgiving/kiro.svg',
 
   enemySpriteSheets: {
     normal: {
-      blinky: 'assets/thanksgiving/enemy-blinky.png',
-      pinky: 'assets/thanksgiving/enemy-pinky.png',
-      inky: 'assets/thanksgiving/enemy-inky.png',
-      clyde: 'assets/thanksgiving/enemy-clyde.png',
+      blinky: 'assets/thanksgiving/enemy-blinky.svg',
+      pinky: 'assets/thanksgiving/enemy-pinky.svg',
+      inky: 'assets/thanksgiving/enemy-inky.svg',
+      clyde: 'assets/thanksgiving/enemy-clyde.svg',
     },
     // Frightened enemies display as corn husks in this theme.
-    frightened: 'assets/thanksgiving/enemy-frightened.png',
+    frightened: 'assets/thanksgiving/enemy-frightened.svg',
   },
 
-  mazeTileSet: 'assets/thanksgiving/maze-tiles.png',
-  dotSprite: 'assets/thanksgiving/dot.png',
-  powerPelletSprite: 'assets/thanksgiving/power-pellet.png',
-  ghostPelletSprite: 'assets/thanksgiving/ghost-pellet.png',
+  mazeTileSet: 'assets/thanksgiving/maze-tiles.svg',
+  dotSprite: 'assets/thanksgiving/dot.svg',
+  powerPelletSprite: 'assets/thanksgiving/power-pellet.svg',
+  ghostPelletSprite: 'assets/thanksgiving/ghost-pellet.svg',
 
   // Food items: turkey leg, pie slice, cornucopia, cranberry sauce.
   foodItemSprites: [
-    'assets/thanksgiving/food-turkey-leg.png',
-    'assets/thanksgiving/food-pie-slice.png',
-    'assets/thanksgiving/food-cornucopia.png',
-    'assets/thanksgiving/food-cranberry-sauce.png',
+    'assets/thanksgiving/food-turkey-leg.svg',
+    'assets/thanksgiving/food-pie-slice.svg',
+    'assets/thanksgiving/food-cornucopia.svg',
+    'assets/thanksgiving/food-cranberry-sauce.svg',
   ],
 
   // Warm autumn color scheme.

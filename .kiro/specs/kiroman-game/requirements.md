@@ -233,3 +233,54 @@ Kiroman is a cross-platform game based on classic Pac-Man with a role reversal: 
 20. THE Web Frontend SHALL render Ghost Pellets with a visual appearance distinct from Dots and Power Pellets.
 21. WHILE Ghost Mode is active, THE Web Frontend SHALL render Kiro with reduced opacity.
 22. WHILE Ghost Mode is active, THE HUD SHALL display the remaining Ghost Mode time in seconds.
+
+---
+
+## Theme Skins and Crisp Rendering Extension
+
+### Additional Glossary Terms
+
+- **Skin**: The complete set of hand-authored vector SVG sprite files for one Theme, stored under `web/public/assets/<theme>/` and referenced by the Theme's asset paths.
+- **Sprite_Strip**: A single SVG file holding one or more animation frames laid out left to right. Every frame is a square of equal size, so the file width is the frame count multiplied by the file height. A single-frame sprite is a Sprite_Strip with one frame.
+- **Logical_Canvas**: The fixed coordinate space of 448 logical units in width (`MAZE_COLS × TILE_SIZE`) and `MAZE_ROWS × TILE_SIZE + HUD height` in height in which the Renderer issues all draw calls, independent of display size.
+- **Backing_Store**: The pixel buffer of the canvas element, measured by the canvas `width` and `height` attributes.
+- **Device_Pixel_Ratio**: The value of `window.devicePixelRatio`, the ratio of physical pixels to CSS pixels on the current display.
+- **Wall_Renderer**: The part of the Renderer that draws maze walls from tile data and the Theme's `wallColor`.
+- **Asset_Loader**: The part of the Web Frontend (`preloadTheme` in `web/main.ts`) that loads the images of a Theme before they are drawn.
+
+### Assumptions
+
+- The Theme asset interface (`ThemeAssets`) keeps its existing slots; only the file extensions of the asset paths change from `.png` to `.svg`.
+- The Vite root is `web`, so files under `web/public/` are served at the site root and the path `assets/halloween/kiro.svg` resolves to `web/public/assets/halloween/kiro.svg`.
+- Maze geometry stays independent of the Theme (Requirement 11.4); a Skin changes only appearance.
+
+### Requirement 13: Theme Skins and Crisp Rendering
+
+**User Story:** As a player, I want the game drawn with sharp, themed artwork at any screen size, so that the maze, characters, and items look polished instead of blurry or blocky.
+
+#### Acceptance Criteria
+
+1. THE Web Frontend SHALL set the Backing_Store width and height to the CSS pixel size of the canvas multiplied by the Device_Pixel_Ratio, rounded to the nearest integer.
+2. THE Renderer SHALL issue all draw calls in Logical_Canvas coordinates by applying a uniform scale transform of Backing_Store width divided by Logical_Canvas width.
+3. THE Renderer SHALL enable image smoothing at high quality on the canvas context.
+4. THE Web Frontend SHALL omit the CSS `image-rendering: pixelated` and `image-rendering: crisp-edges` declarations from the canvas element.
+5. WHEN the browser window is resized, THE Web Frontend SHALL recompute the CSS size and the Backing_Store size and redraw within the next rendered frame.
+6. WHEN the Device_Pixel_Ratio changes, THE Web Frontend SHALL recompute the Backing_Store size within the next rendered frame.
+7. THE Renderer SHALL derive the frame size of every Sprite_Strip from the image height and the frame count from the image width divided by the image height, without assuming a fixed pixel size.
+8. WHEN a Sprite_Strip contains one frame, THE Renderer SHALL draw that frame for every animation frame index.
+9. WHEN a Sprite_Strip contains more than one frame, THE Renderer SHALL draw the frame whose index equals the animation frame index modulo the frame count.
+10. THE Theme Registry SHALL reference every Skin asset path with the `.svg` extension for the Halloween, Thanksgiving, and Christmas themes.
+11. THE Skin of each registered Theme SHALL provide one SVG file for every slot of `ThemeAssets`: the Kiro sprite sheet, the four normal enemy sprite sheets, the frightened enemy sprite sheet, the maze tile set, the Dot sprite, the Power Pellet sprite, the Ghost Pellet sprite, and four food item sprites.
+12. THE Skin of each registered Theme SHALL provide the Kiro sprite sheet as a Sprite_Strip of 4 frames showing a mouth-opening and mouth-closing cycle.
+13. THE Skin of each registered Theme SHALL provide each normal enemy sprite sheet as a Sprite_Strip of 2 frames showing a wobble cycle.
+14. THE Halloween Skin SHALL depict Kiro as a friendly pumpkin ghost-hunter character, the four enemies as spooky pumpkin, bat, ghost, and spider creatures in the colors red, pink, cyan, and orange respectively, and the maze with orange and purple glowing walls.
+15. THE Halloween Skin SHALL depict the four food items as candy corn, a ghost-shaped cookie, a pumpkin candy, and a spider candy.
+16. THE Thanksgiving Skin SHALL depict Kiro, the four enemies, and the four food items with turkey, pilgrim, and autumn-palette artwork distinct from the Halloween Skin.
+17. THE Christmas Skin SHALL depict Kiro, the four enemies, and the four food items with snowman, elf, and candy-cane-palette artwork distinct from the Halloween Skin and the Thanksgiving Skin.
+18. THE Wall_Renderer SHALL draw each wall tile as a rounded glowing neon-style segment in the Theme's `wallColor`, joining adjacent wall tiles without visible seams.
+19. THE Wall_Renderer SHALL determine wall shapes only from the tile layout of the Maze, so that two Themes rendering the same Maze draw walls in identical positions.
+20. WHILE a PacMan Enemy is in Frightened Mode, THE Renderer SHALL draw the food item sprite assigned to that enemy when the sprite is loaded, and the Theme's frightened enemy sprite sheet otherwise.
+21. WHEN a Theme is activated, THE Asset_Loader SHALL load all images of that Theme before the Renderer draws any sprite of that Theme.
+22. IF an image of the active Theme fails to load, THEN THE Renderer SHALL draw the placeholder shape for that sprite slot and continue rendering the remaining slots.
+23. WHEN the player activates a different Theme, THE Web Frontend SHALL draw the new Theme's Skin and background color and keep Maze geometry and game state unchanged.
+24. THE project README SHALL document the Sprite_Strip convention, the asset directory layout, the file name of every asset slot, and the steps to add or replace a Skin.

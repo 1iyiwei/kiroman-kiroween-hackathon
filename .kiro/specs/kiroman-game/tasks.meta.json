@@ -872,6 +872,206 @@
         "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
         "timestamp": 1795892933109
       }
+    ],
+    "23.1 Add canvas sizing helpers and apply them in the web bootstrap": [
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795894236031
+      },
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795894240475
+      },
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795894271542
+      }
+    ],
+    "23.3 Update `Renderer.ts` for logical-space drawing and the sprite convention": [
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795894236092
+      },
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795894275063
+      },
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795895012439
+      }
+    ],
+    "24.1 Create `web/WallRenderer.ts` and use it from `Renderer.drawMaze`": [
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795894236136
+      },
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795895014665
+      },
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795895054613
+      }
+    ],
+    "25.1 Switch theme asset paths to SVG": [
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795894236179
+      },
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795894241185
+      },
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795894272208
+      }
+    ],
+    "25.2 Create the Halloween Skin in `web/public/assets/halloween/`": [
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795894236221
+      },
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795894275774
+      },
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795895011878
+      }
+    ],
+    "25.3 Create the Thanksgiving Skin in `web/public/assets/thanksgiving/`": [
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795894236269
+      },
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795894276413
+      },
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795895010716
+      }
+    ],
+    "25.4 Create the Christmas Skin in `web/public/assets/christmas/`": [
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795894236310
+      },
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795894277063
+      },
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795895010333
+      }
+    ],
+    "26.1 Update `web/main.ts` and `web/HUD.ts` for preloading and theme switching": [
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795894236352
+      },
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795895056729
+      },
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795896316386
+      }
+    ],
+    "27.1 Add an \"Adding or replacing a skin\" section to `README.md`": [
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795894236397
+      },
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795896318610
+      },
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795896530071
+      }
+    ],
+    "28. Final checkpoint — Ensure all tests pass": [
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795894236440
+      },
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795896532366
+      }
+    ],
+    "25. Author the vector SVG Skins": [
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795895011929
+      }
+    ],
+    "23. Implement crisp, DPR-aware canvas rendering": [
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795895012492
+      }
+    ],
+    "24. Implement themed neon wall rendering": [
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795895054663
+      }
+    ],
+    "26. Verify asset loading and per-theme switching": [
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795896316443
+      }
+    ],
+    "27. Document skin authoring in the README": [
+      {
+        "executionId": "cb0f319d-ce87-491b-b4ef-af6b5efd6c2b",
+        "chatSessionId": "sess_0e6d369c-e4b1-46de-90f0-ca61ba39c733",
+        "timestamp": 1795896530125
+      }
     ]
   }
 }

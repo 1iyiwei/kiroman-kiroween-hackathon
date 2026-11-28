@@ -438,6 +438,95 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
 - [x] 22. Final checkpoint — Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
+- [x] 23. Implement crisp, DPR-aware canvas rendering
+  - [x] 23.1 Add canvas sizing helpers and apply them in the web bootstrap
+    - Create `web/canvasSizing.ts` with pure `computeBackingSize(cssW, cssH, dpr)` (treat non-positive or non-finite dpr as 1) and `computeFitSize`
+    - In `web/main.ts`, replace the fixed `canvas.width/height` setup and the `resize()` function with `applyCanvasSize()`: set the CSS size, set the backing store to CSS size × `devicePixelRatio`, enable `imageSmoothingEnabled = true` and `imageSmoothingQuality = 'high'`; remove `ctx.imageSmoothingEnabled = false`
+    - Call `applyCanvasSize()` on load, on `resize`, and on DPR change using a `matchMedia('(resolution: <dpr>dppx)')` listener that is re-armed after each change
+    - Remove `image-rendering: pixelated` and `image-rendering: crisp-edges` from `web/index.html`
+    - _Requirements: 13.1, 13.3, 13.4, 13.5, 13.6_
+
+  - [ ]* 23.2 Write property test for backing store size (Property 37)
+    - **Property 37: Backing store size equals CSS size times device pixel ratio**
+    - **Validates: Requirements 13.1, 13.5, 13.6**
+
+  - [x] 23.3 Update `Renderer.ts` for logical-space drawing and the sprite convention
+    - Call `ctx.setTransform(s, 0, 0, s, 0, 0)` with `s = canvas.width / (MAZE_COLS × TILE_SIZE)` at the start of `draw()`; enable smoothing in the constructor
+    - Add exported pure `selectFrame(index, imgWidth, imgHeight)` and use it in `drawFrame` with `naturalWidth` and `naturalHeight`
+    - Add exported pure `chooseFrightenedSprite(theme, enemyId, assets)` and use the order food item sprite, frightened sheet, placeholder; keep per-slot placeholders when an asset is missing
+    - Update the file header comment to describe the Sprite_Strip convention
+    - Keep existing draw order and HUD overlay text coordinates in logical units
+    - _Requirements: 13.2, 13.3, 13.7, 13.8, 13.9, 13.20, 13.22_
+
+  - [ ]* 23.4 Write property test for frame selection (Property 38)
+    - **Property 38: Frame selection is modular and independent of frame size**
+    - **Validates: Requirements 13.7, 13.8, 13.9**
+
+  - [ ]* 23.5 Write property test for frightened sprite precedence (Property 40)
+    - **Property 40: Frightened sprite precedence**
+    - **Validates: Requirements 13.20, 13.22**
+
+- [x] 24. Implement themed neon wall rendering
+  - [x] 24.1 Create `web/WallRenderer.ts` and use it from `Renderer.drawMaze`
+    - Implement pure `computeWallSegments(tiles)` returning inset rounded rectangles and bridges between adjacent wall tiles, with no color input
+    - Draw segments with `wallColor` fill at 25% alpha, a 2-unit stroke, and `shadowBlur` glow; reset shadow state afterward
+    - When the `mazeTileSet` image is loaded, draw it clipped to wall cells at 30% alpha; when missing, draw the walls without texture
+    - Replace the per-tile `fillRect` wall drawing in `Renderer.ts`
+    - _Requirements: 13.18, 13.19, 13.22_
+
+  - [ ]* 24.2 Write property test for wall geometry (Property 39)
+    - **Property 39: Wall geometry is independent of the theme**
+    - **Validates: Requirements 13.18, 13.19**
+
+- [x] 25. Author the vector SVG Skins
+  - [x] 25.1 Switch theme asset paths to SVG
+    - Change every `.png` path to `.svg` in `core/themes/halloween.ts`, `thanksgiving.ts`, and `christmas.ts`, keeping the existing file names
+    - Update comments in the theme files that mention `.png` and any Property 15 test fixtures that compare paths
+    - _Requirements: 13.10_
+
+  - [x] 25.2 Create the Halloween Skin in `web/public/assets/halloween/`
+    - Write `kiro.svg` (4-frame strip, pumpkin ghost-hunter), `blinky.svg`, `pinky.svg`, `inky.svg`, `clyde.svg` (2-frame strips: pumpkin ghost, bat, sheet ghost, spider), `frightened.svg` (2 frames), `maze-tiles.svg` (1-frame cobweb texture), `dot.svg`, `power-pellet.svg`, `ghost-pellet.svg`, `candy-corn.svg`, `ghost-shaped-cookie.svg`, `pumpkin-candy.svg`, `spider-candy.svg`
+    - Use 64-unit frames with `width`, `height`, and `viewBox` set per the Sprite Convention; use only shapes, gradients, and strokes (no raster images, scripts, or external references)
+    - _Requirements: 13.11, 13.12, 13.13, 13.14, 13.15_
+
+  - [x] 25.3 Create the Thanksgiving Skin in `web/public/assets/thanksgiving/`
+    - Write the files named in `core/themes/thanksgiving.ts`: `kiro.svg` (turkey, 4 frames), `enemy-blinky.svg`, `enemy-pinky.svg`, `enemy-inky.svg`, `enemy-clyde.svg` (pilgrim figures, 2 frames), `enemy-frightened.svg`, `maze-tiles.svg`, `dot.svg`, `power-pellet.svg`, `ghost-pellet.svg`, `food-turkey-leg.svg`, `food-pie-slice.svg`, `food-cornucopia.svg`, `food-cranberry-sauce.svg`
+    - Use the autumn palette and the same frame conventions as the Halloween Skin
+    - _Requirements: 13.11, 13.12, 13.13, 13.16_
+
+  - [x] 25.4 Create the Christmas Skin in `web/public/assets/christmas/`
+    - Write the files named in `core/themes/christmas.ts`: `kiro.svg` (snowman, 4 frames), `enemy-blinky.svg`, `enemy-pinky.svg`, `enemy-inky.svg`, `enemy-clyde.svg` (elves, 2 frames), `enemy-frightened.svg`, `maze-tiles.svg`, `dot.svg`, `power-pellet.svg`, `ghost-pellet.svg`, `food-candy-cane.svg`, `food-ornament.svg`, `food-gingerbread-man.svg`, `food-snowflake.svg`
+    - Use the red, green, and white palette and the same frame conventions
+    - _Requirements: 13.11, 13.12, 13.13, 13.17_
+
+  - [ ]* 25.5 Write smoke tests for the Skins
+    - For each registered theme and each `ThemeAssets` path: the path ends in `.svg`, the file exists under `web/public/`, the root `width` is an integer multiple of `height` and matches the expected frame count, and the file contains no `<image`, `<script`, or external `href`
+    - _Requirements: 13.10, 13.11, 13.12, 13.13_
+
+- [x] 26. Verify asset loading and per-theme switching
+  - [x] 26.1 Update `web/main.ts` and `web/HUD.ts` for preloading and theme switching
+    - Cache `preloadTheme` results per theme id; keep the per-asset failure fallback that omits the image and logs a warning
+    - Add `switchTheme(id)` that awaits the preload, then calls `core.setTheme`, `themeRegistry.setActive`, and `renderer.setAssets` together; keep the previous Theme rendering until the preload resolves
+    - Add a `T` key handler that cycles through `themeRegistry.list()` without changing game state or maze geometry
+    - Make `HUD` read the Kiro frame size from the current sprite image at draw time and take the sprite lookup from the active theme, so no HUD rebuild is needed after a switch
+    - _Requirements: 13.21, 13.22, 13.23_
+
+  - [ ]* 26.2 Write unit tests for loading and switching
+    - `preloadTheme` with a stubbed `Image` that errors for one path omits that path and resolves the rest
+    - `switchTheme` keeps the old assets until the preload resolves, then swaps assets and background together
+    - `index.html` has no `image-rendering` declaration; `draw()` with a mock context calls `setTransform` with `canvas.width / 448`
+    - _Requirements: 13.2, 13.4, 13.21, 13.22, 13.23_
+
+- [x] 27. Document skin authoring in the README
+  - [x] 27.1 Add an "Adding or replacing a skin" section to `README.md`
+    - Describe the Sprite_Strip convention (square frames, width = frames × height, 64-unit authoring size) and the per-slot frame counts
+    - List the asset directory `web/public/assets/<theme>/`, the file name for every slot per theme, and the steps to add a new theme (create the folder, add `core/themes/<id>.ts`, register it, check with the skin smoke test)
+    - Explain that missing files fall back to placeholder shapes and that wall style comes from `wallColor`
+    - _Requirements: 13.24_
+
+- [-] 28. Final checkpoint — Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
 ## Notes
 
 - Tasks 15–22 extend the already implemented base game; they edit existing modules and add no new top-level modules
@@ -448,6 +537,8 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
 - The maze seed is exposed in `GameSnapshot.maze.seed` for full reproducibility; recording the seed lets any session be re-simulated from the same starting maze
 - Placeholder maze layouts (simple open grids with walls only on the border) can be used in early rendering tasks (11, 12, 13) before the full DFS generator is implemented; swap in the real `MazeGenerator` when Task 2 is complete
 - Sprite assets for Halloween theme should be sourced/created before task 11; placeholder colored rectangles can be used earlier for rendering verification
+- Tasks 23–28 add crisp DPR-aware rendering, neon wall drawing, and SVG Skins (Requirement 13); they change only `web/`, the three theme files' asset paths, `web/public/assets/`, and `README.md`, not Game Core logic
+- All sprites follow one convention: an SVG strip of square frames where frame size equals image height; single-frame sprites are strips with one frame
 - The Android Frontend placeholder (`android/`) requires no code in this workflow; it is scaffolded in task 1
 
 ## Task Dependency Graph
@@ -494,7 +585,13 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     { "id": 36, "tasks": ["20.1"] },
     { "id": 37, "tasks": ["20.2", "21.1", "21.2"] },
     { "id": 38, "tasks": ["21.3"] },
-    { "id": 39, "tasks": ["22"] }
+    { "id": 39, "tasks": ["22"] },
+    { "id": 40, "tasks": ["23.1", "25.1"] },
+    { "id": 41, "tasks": ["23.2", "23.3", "25.2", "25.3", "25.4"] },
+    { "id": 42, "tasks": ["23.4", "23.5", "24.1", "25.5"] },
+    { "id": 43, "tasks": ["24.2", "26.1"] },
+    { "id": 44, "tasks": ["26.2", "27.1"] },
+    { "id": 45, "tasks": ["28"] }
   ]
 }
 ```

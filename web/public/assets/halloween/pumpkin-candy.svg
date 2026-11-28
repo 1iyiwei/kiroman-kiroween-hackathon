@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<defs><radialGradient id="pc" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#ffc060"/><stop offset="0.55" stop-color="#ff7a00"/><stop offset="1" stop-color="#b83e00"/></radialGradient></defs>
+<g transform="translate(0 0)"><ellipse cx="32" cy="58" rx="18" ry="2.6" fill="#000" opacity="0.3"/>
+<path d="M4 22 L16 32 L16 40 L4 50 Q2 36 4 22 Z" fill="#ff5a2a" stroke="#6b1a00" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M60 22 L48 32 L48 40 L60 50 Q62 36 60 22 Z" fill="#ff5a2a" stroke="#6b1a00" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M30 14 Q31 8 37 7 L38 10 Q34 11 34 15 Z" fill="#4c9a26" stroke="#1d4710" stroke-width="1.1" stroke-linejoin="round"/>
+<ellipse cx="32" cy="36" rx="19" ry="17" fill="url(#pc)" stroke="#5a1f00" stroke-width="2"/>
+<path d="M32 19 Q23 36 32 53 M32 19 Q41 36 32 53" fill="none" stroke="#8a2f00" stroke-width="1.3" opacity="0.6"/>
+<ellipse cx="24" cy="28" rx="5" ry="2.8" fill="#fff" opacity="0.4" transform="rotate(-30 24 28)"/>
+<path d="M22 33 L27 28 L30 34 Z M34 34 L37 28 L42 33 Z" fill="#fff2a0" stroke="#3a0a00" stroke-width="1" stroke-linejoin="round"/>
+<path d="M23 42 Q32 49 41 42" fill="none" stroke="#3a0a00" stroke-width="2.4" stroke-linecap="round"/></g>
+</svg>

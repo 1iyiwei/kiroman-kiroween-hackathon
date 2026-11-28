@@ -18,6 +18,7 @@ import type { GameSnapshot, Theme } from '@core';
 import { Renderer } from './Renderer.js';
 import { HUD } from './HUD.js';
 import { InputAdapter } from './InputAdapter.js';
+import { computeBackingSize, computeFitSize } from './canvasSizing.js';
 
 /** Height in pixels reserved below/above the maze for the HUD. */
 export const HUD_HEIGHT = 32;
@@ -34,21 +35,40 @@ const CANVAS_HEIGHT = MAZE_ROWS * TILE_SIZE + HUD_HEIGHT;
 
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
-canvas.width = CANVAS_WIDTH;
-canvas.height = CANVAS_HEIGHT;
-ctx.imageSmoothingEnabled = false;
 
-/** Fills the viewport while preserving the canvas aspect ratio. */
-function resize(): void {
-  const scale = Math.min(
-    window.innerWidth / (MAZE_COLS * TILE_SIZE),
-    window.innerHeight / (MAZE_ROWS * TILE_SIZE + HUD_HEIGHT),
-  );
-  canvas.style.width = `${MAZE_COLS * TILE_SIZE * scale}px`;
-  canvas.style.height = `${(MAZE_ROWS * TILE_SIZE + HUD_HEIGHT) * scale}px`;
+/**
+ * Fits the canvas to the viewport (CSS size) and sizes the backing store to
+ * CSS size x devicePixelRatio. Setting canvas.width resets context state, so
+ * smoothing is re-enabled here.
+ */
+function applyCanvasSize(): void {
+  const css = computeFitSize(window.innerWidth, window.innerHeight, CANVAS_WIDTH, CANVAS_HEIGHT);
+  canvas.style.width = `${css.width}px`;
+  canvas.style.height = `${css.height}px`;
+  const backing = computeBackingSize(css.width, css.height, window.devicePixelRatio);
+  canvas.width = backing.width;
+  canvas.height = backing.height;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 }
-window.addEventListener('resize', resize);
-resize();
+
+/** Re-armed after each change so the listener always tracks the current ratio. */
+function watchDevicePixelRatio(): void {
+  if (typeof window.matchMedia !== 'function') return;
+  const mql = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+  mql.addEventListener(
+    'change',
+    () => {
+      applyCanvasSize();
+      watchDevicePixelRatio();
+    },
+    { once: true },
+  );
+}
+
+window.addEventListener('resize', applyCanvasSize);
+applyCanvasSize();
+watchDevicePixelRatio();
 
 // ---------------------------------------------------------------------------
 // Asset pre-loading
@@ -74,7 +94,15 @@ function collectAssetPaths(theme: Theme): string[] {
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
-    img.onload = () => resolve(img);
+    img.onload = () => {
+      // An SVG without usable width/height reports 0 in some browsers; treat as unusable.
+      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+        resolve(img);
+      } else {
+        console.warn(`Sprite asset has no intrinsic size, using placeholder: ${src}`);
+        resolve(null);
+      }
+    };
     img.onerror = () => {
       console.warn(`Missing sprite asset, using placeholder: ${src}`);
       resolve(null);
@@ -83,16 +111,27 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
-/** Loads every sprite sheet of the theme; resolves once all have settled. */
-export async function preloadTheme(theme: Theme): Promise<LoadedAssets> {
+/** Cache of preload results per theme id (the promise is cached, so concurrent calls share it). */
+const preloadCache = new Map<string, Promise<LoadedAssets>>();
+
+/**
+ * Loads every sprite sheet of the theme; resolves once all have settled.
+ * Results are cached per theme id. Failed assets are omitted and logged.
+ */
+export function preloadTheme(theme: Theme): Promise<LoadedAssets> {
+  const cached = preloadCache.get(theme.id);
+  if (cached) return cached;
   const paths = [...new Set(collectAssetPaths(theme))];
-  const results = await Promise.all(paths.map(loadImage));
-  const assets: LoadedAssets = new Map();
-  paths.forEach((p, i) => {
-    const img = results[i];
-    if (img) assets.set(p, img);
+  const promise = Promise.all(paths.map(loadImage)).then((results) => {
+    const assets: LoadedAssets = new Map();
+    paths.forEach((p, i) => {
+      const img = results[i];
+      if (img) assets.set(p, img);
+    });
+    return assets;
   });
-  return assets;
+  preloadCache.set(theme.id, promise);
+  return promise;
 }
 
 // ---------------------------------------------------------------------------
@@ -108,19 +147,52 @@ async function main(): Promise<void> {
   registerThanksgivingTheme(themeRegistry);
   registerChristmasTheme(themeRegistry);
 
+  // ThemeRegistry exposes no lookup by id, so keep the theme objects by id here.
+  const themesById = new Map<string, Theme>();
+  for (const id of themeRegistry.list()) {
+    themeRegistry.setActive(id);
+    themesById.set(id, themeRegistry.getActive());
+  }
+  themeRegistry.setActive('halloween');
+
   const theme = themeRegistry.getActive();
   core.setTheme(theme.id);
 
   // All sprite sheets must be loaded before the loop starts (Req 8.5).
-  const assets = await preloadTheme(theme);
+  let currentAssets = await preloadTheme(theme);
 
-  const renderer = new Renderer(ctx, assets, HUD_HEIGHT);
+  const renderer = new Renderer(ctx, currentAssets, HUD_HEIGHT);
   const hud = new HUD(ctx, {
     width: CANVAS_WIDTH,
     height: HUD_HEIGHT,
     themeName: (id) => { const t = themeRegistry.getActive(); return t.id === id ? t.displayName : id; },
-    kiroSprite: () => assets.get(themeRegistry.getActive().assets.kiroSpriteSheet) ?? null,
-    spriteFrameSize: assets.get(theme.assets.kiroSpriteSheet)?.height || TILE_SIZE,
+    kiroSprite: () => currentAssets.get(themeRegistry.getActive().assets.kiroSpriteSheet) ?? null,
+  });
+
+  // The old theme keeps rendering until the new one's preload resolves, then
+  // core theme, registry, and renderer assets change together.
+  let switching = false;
+  async function switchTheme(id: string): Promise<void> {
+    const target = themesById.get(id);
+    if (!target || switching || themeRegistry.getActive().id === id) return;
+    switching = true;
+    try {
+      const loaded = await preloadTheme(target);
+      currentAssets = loaded;
+      core.setTheme(id);
+      themeRegistry.setActive(id);
+      renderer.setAssets(loaded);
+    } finally {
+      switching = false;
+    }
+  }
+
+  window.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key !== 't' && e.key !== 'T') return;
+    const ids = themeRegistry.list();
+    const nextId = ids[(ids.indexOf(themeRegistry.getActive().id) + 1) % ids.length];
+    void switchTheme(nextId);
   });
 
   // Latest snapshot status, used by Space to start/restart.

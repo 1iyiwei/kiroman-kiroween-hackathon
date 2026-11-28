@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<g transform="translate(0 0)">
+<path d="M8 52 C8 30 24 14 50 16 C56 18 56 30 50 36 C40 48 24 58 8 52Z" fill="#C68E4E" stroke="#6B4423" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M14 48 C20 36 30 28 44 24 M20 54 C28 46 38 40 50 34" stroke="#8B5A2B" stroke-width="2" fill="none"/>
+<circle cx="50" cy="26" r="7" fill="#D62828" stroke="#7A1010" stroke-width="1.5"/><circle cx="56" cy="36" r="6" fill="#F4A300" stroke="#8A5A00" stroke-width="1.5"/>
+<ellipse cx="46" cy="40" rx="6" ry="8" fill="#F2C94C" stroke="#8A6D0B" stroke-width="1.5"/><circle cx="58" cy="22" r="4.5" fill="#7BA23F" stroke="#3E5A1A" stroke-width="1.5"/>
+<path d="M50 14 q4 -6 8 -4" stroke="#4E7A1F" stroke-width="3" fill="none" stroke-linecap="round"/>
+</g>
+</svg>

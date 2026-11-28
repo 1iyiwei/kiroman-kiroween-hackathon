@@ -32,25 +32,25 @@ export const halloweenTheme: Theme = {
   id: 'halloween',
   displayName: 'Halloween',
   assets: {
-    kiroSpriteSheet: 'assets/halloween/kiro.png',
+    kiroSpriteSheet: 'assets/halloween/kiro.svg',
     enemySpriteSheets: {
       normal: {
-        blinky: 'assets/halloween/blinky.png',
-        pinky:  'assets/halloween/pinky.png',
-        inky:   'assets/halloween/inky.png',
-        clyde:  'assets/halloween/clyde.png',
+        blinky: 'assets/halloween/blinky.svg',
+        pinky:  'assets/halloween/pinky.svg',
+        inky:   'assets/halloween/inky.svg',
+        clyde:  'assets/halloween/clyde.svg',
       },
-      frightened: 'assets/halloween/frightened.png',
+      frightened: 'assets/halloween/frightened.svg',
     },
-    mazeTileSet:        'assets/halloween/maze-tiles.png',
-    dotSprite:          'assets/halloween/dot.png',
-    powerPelletSprite:  'assets/halloween/power-pellet.png',
-    ghostPelletSprite:  'assets/halloween/ghost-pellet.png',
+    mazeTileSet:        'assets/halloween/maze-tiles.svg',
+    dotSprite:          'assets/halloween/dot.svg',
+    powerPelletSprite:  'assets/halloween/power-pellet.svg',
+    ghostPelletSprite:  'assets/halloween/ghost-pellet.svg',
     foodItemSprites: [
-      'assets/halloween/candy-corn.png',         // Blinky → candy corn
-      'assets/halloween/ghost-shaped-cookie.png', // Pinky  → ghost-shaped cookie
-      'assets/halloween/pumpkin-candy.png',       // Inky   → pumpkin candy
-      'assets/halloween/spider-candy.png',        // Clyde  → spider candy
+      'assets/halloween/candy-corn.svg',         // Blinky → candy corn
+      'assets/halloween/ghost-shaped-cookie.svg', // Pinky  → ghost-shaped cookie
+      'assets/halloween/pumpkin-candy.svg',       // Inky   → pumpkin candy
+      'assets/halloween/spider-candy.svg',        // Clyde  → spider candy
     ],
     backgroundColor: '#0a0a0a',
     wallColor:       '#ff6600',

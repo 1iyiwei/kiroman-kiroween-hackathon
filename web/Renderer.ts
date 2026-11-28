@@ -3,16 +3,24 @@
  * background → maze tiles → dots → power pellets → enemies → Kiro → overlay message.
  * The score/lives/level HUD strip is drawn by HUD.ts after draw().
  *
- * Sprites come from the active Theme. Sprite sheets are horizontal strips of
- * square frames (frame size = sheet height). Any sprite that is missing from
- * the loaded assets is replaced with a placeholder colored shape.
- * No asset loading happens here; images must be pre-loaded.
+ * Sprite_Strip convention: sprites come from the active Theme as horizontal
+ * strips of square frames. Frame size = image height (natural size, so SVGs
+ * of any intrinsic size work), frame count = max(1, floor(width / height)),
+ * and animation indexes wrap modulo the count. A single-frame image is a
+ * strip of one. Any sprite missing from the loaded assets is replaced with a
+ * placeholder shape. No asset loading happens here; images must be pre-loaded.
  *
- * Requirements: 8.1, 4.3, 5.5
+ * All drawing is in logical units (MAZE_COLS × TILE_SIZE wide). draw() sets a
+ * transform that scales logical units to the canvas backing store, so output
+ * stays crisp at any CSS size or devicePixelRatio.
+ *
+ * Requirements: 8.1, 4.3, 5.5, 13.2, 13.3, 13.7, 13.8, 13.9, 13.20, 13.22
  */
 
 import { TILE_SIZE, MAZE_COLS, MAZE_ROWS, GHOST_MODE_ALPHA } from '@core';
 import type { Direction, EnemySnapshot, GameSnapshot, Theme } from '@core';
+
+import { drawWalls } from './WallRenderer';
 
 /** Loaded images keyed by asset path. Missing assets are simply absent. */
 export type RendererAssets = ReadonlyMap<string, HTMLImageElement>;
@@ -39,6 +47,37 @@ const ROTATION: Record<Direction, number> = {
   up: -Math.PI / 2,
 };
 
+/** Source x offset, frame size and frame count for an animation index. */
+export function selectFrame(
+  index: number,
+  imgWidth: number,
+  imgHeight: number,
+): { sx: number; size: number; count: number } {
+  const size = imgHeight > 0 ? imgHeight : TILE_SIZE;
+  const count = Math.max(1, Math.floor(imgWidth / size));
+  const frame = ((Math.floor(index) % count) + count) % count;
+  return { sx: frame * size, size, count };
+}
+
+/** Which sprite slot a frightened enemy uses: food item, frightened sheet, or placeholder. */
+export type FrightenedSpriteChoice =
+  | { kind: 'food'; path: string }
+  | { kind: 'sheet'; path: string }
+  | { kind: 'placeholder' };
+
+/** Precedence: food item sprite (if loaded), then frightened sheet (if loaded), then placeholder. */
+export function chooseFrightenedSprite(
+  theme: Theme,
+  enemyId: EnemySnapshot['id'],
+  assets: RendererAssets,
+): FrightenedSpriteChoice {
+  const foodPath = theme.assets.foodItemSprites[ENEMY_SLOT[enemyId]];
+  if (foodPath !== undefined && assets.has(foodPath)) return { kind: 'food', path: foodPath };
+  const sheetPath = theme.assets.enemySpriteSheets.frightened;
+  if (assets.has(sheetPath)) return { kind: 'sheet', path: sheetPath };
+  return { kind: 'placeholder' };
+}
+
 export class Renderer {
   private readonly width = MAZE_COLS * TILE_SIZE;
   private readonly height: number;
@@ -49,7 +88,8 @@ export class Renderer {
     private readonly hudHeight: number = DEFAULT_HUD_HEIGHT,
   ) {
     this.height = MAZE_ROWS * TILE_SIZE + hudHeight;
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
   }
 
   /** Replaces the loaded image set (e.g. after a theme change). */
@@ -58,6 +98,8 @@ export class Renderer {
   }
 
   draw(snapshot: GameSnapshot, theme: Theme): void {
+    const s = this.ctx.canvas.width / this.width;
+    this.ctx.setTransform(s, 0, 0, s, 0, 0);
     this.drawBackground(theme);
     this.drawMaze(snapshot, theme);
     this.drawDots(snapshot, theme);
@@ -80,21 +122,8 @@ export class Renderer {
   }
 
   private drawMaze(snapshot: GameSnapshot, theme: Theme): void {
-    const { ctx } = this;
     const tileSet = this.assets.get(theme.assets.mazeTileSet);
-    snapshot.maze.tiles.forEach((row, y) =>
-      row.forEach((tile, x) => {
-        if (tile !== 'wall') return;
-        const px = x * TILE_SIZE;
-        const py = this.oy + y * TILE_SIZE;
-        if (tileSet) {
-          this.drawFrame(tileSet, 0, px, py, TILE_SIZE, TILE_SIZE);
-        } else {
-          ctx.fillStyle = theme.assets.wallColor;
-          ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-        }
-      }),
-    );
+    drawWalls(this.ctx, snapshot.maze.tiles, theme.assets.wallColor, this.oy, tileSet);
   }
 
   private drawDots(snapshot: GameSnapshot, theme: Theme): void {
@@ -182,22 +211,21 @@ export class Renderer {
       }
 
       const frightened = e.mode === 'frightened';
-      const path = frightened
-        ? theme.assets.enemySpriteSheets.frightened
-        : theme.assets.enemySpriteSheets.normal[e.id];
-      const sheet = this.assets.get(path);
-      if (sheet) {
-        this.drawFrame(sheet, e.animFrame, x, y, TILE_SIZE, TILE_SIZE);
-        continue;
-      }
-
-      // Frightened: try the per-enemy food item sprite before the placeholder.
-      const food = frightened
-        ? this.assets.get(theme.assets.foodItemSprites[ENEMY_SLOT[e.id]])
-        : undefined;
-      if (food) {
-        this.drawFrame(food, 0, x, y, TILE_SIZE, TILE_SIZE);
-        continue;
+      if (frightened) {
+        const choice = chooseFrightenedSprite(theme, e.id, this.assets);
+        if (choice.kind !== 'placeholder') {
+          const img = this.assets.get(choice.path);
+          if (img) {
+            this.drawFrame(img, choice.kind === 'sheet' ? e.animFrame : 0, x, y, TILE_SIZE, TILE_SIZE);
+            continue;
+          }
+        }
+      } else {
+        const sheet = this.assets.get(theme.assets.enemySpriteSheets.normal[e.id]);
+        if (sheet) {
+          this.drawFrame(sheet, e.animFrame, x, y, TILE_SIZE, TILE_SIZE);
+          continue;
+        }
       }
 
       this.ctx.fillStyle = frightened
@@ -293,9 +321,7 @@ export class Renderer {
     dw: number,
     dh: number,
   ): void {
-    const size = img.height || TILE_SIZE;
-    const count = Math.max(1, Math.floor(img.width / size));
-    const frame = ((Math.floor(index) % count) + count) % count;
-    this.ctx.drawImage(img, frame * size, 0, size, size, dx, dy, dw, dh);
+    const { sx, size } = selectFrame(index, img.naturalWidth, img.naturalHeight);
+    this.ctx.drawImage(img, sx, 0, size, size, dx, dy, dw, dh);
   }
 }

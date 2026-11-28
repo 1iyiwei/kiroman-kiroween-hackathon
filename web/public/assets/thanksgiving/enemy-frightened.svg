@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64" viewBox="0 0 128 64">
+<g transform="translate(0 0)">
+<ellipse cx="32" cy="34" rx="12" ry="24" fill="#F2C94C" stroke="#8A6D0B" stroke-width="2"/>
+<circle cx="26" cy="22" r="2.5" fill="#E0A800"/><circle cx="26" cy="30" r="2.5" fill="#E0A800"/><circle cx="26" cy="38" r="2.5" fill="#E0A800"/>
+<circle cx="32" cy="22" r="2.5" fill="#E0A800"/><circle cx="32" cy="30" r="2.5" fill="#E0A800"/><circle cx="32" cy="38" r="2.5" fill="#E0A800"/>
+<circle cx="38" cy="22" r="2.5" fill="#E0A800"/><circle cx="38" cy="30" r="2.5" fill="#E0A800"/><circle cx="38" cy="38" r="2.5" fill="#E0A800"/>
+<path d="M32 58 C14 54 8 36 12 14 C20 30 26 40 32 58Z" fill="#7BA23F" stroke="#3E5A1A" stroke-width="2" stroke-linejoin="round"/>
+<path d="M32 58 C50 54 56 36 52 14 C44 30 38 40 32 58Z" fill="#8DB84A" stroke="#3E5A1A" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="27" cy="28" r="2" fill="#2B1608"/><circle cx="37" cy="28" r="2" fill="#2B1608"/><path d="M26 38 q3 -3 6 0 t6 0" stroke="#2B1608" stroke-width="1.8" fill="none"/>
+
+</g>
+<g transform="translate(64 0)">
+<ellipse cx="32" cy="34" rx="12" ry="24" fill="#F2C94C" stroke="#8A6D0B" stroke-width="2"/>
+<circle cx="26" cy="22" r="2.5" fill="#E0A800"/><circle cx="26" cy="30" r="2.5" fill="#E0A800"/><circle cx="26" cy="38" r="2.5" fill="#E0A800"/>
+<circle cx="32" cy="22" r="2.5" fill="#E0A800"/><circle cx="32" cy="30" r="2.5" fill="#E0A800"/><circle cx="32" cy="38" r="2.5" fill="#E0A800"/>
+<circle cx="38" cy="22" r="2.5" fill="#E0A800"/><circle cx="38" cy="30" r="2.5" fill="#E0A800"/><circle cx="38" cy="38" r="2.5" fill="#E0A800"/>
+<path d="M32 58 C14 54 8 36 15 14 C20 30 26 40 32 58Z" fill="#7BA23F" stroke="#3E5A1A" stroke-width="2" stroke-linejoin="round"/>
+<path d="M32 58 C50 54 56 36 49 14 C44 30 38 40 32 58Z" fill="#8DB84A" stroke="#3E5A1A" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="27" cy="28" r="2" fill="#2B1608"/><circle cx="37" cy="28" r="2" fill="#2B1608"/><path d="M26 38 q3 -3 6 0 t6 0" stroke="#2B1608" stroke-width="1.8" fill="none"/>
+
+</g>
+</svg>

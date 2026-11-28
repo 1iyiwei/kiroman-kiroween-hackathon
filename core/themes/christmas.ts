@@ -15,30 +15,30 @@ import type { ThemeRegistry } from './ThemeRegistry.js';
 // ---------------------------------------------------------------------------
 
 const assets: ThemeAssets = {
-  kiroSpriteSheet: 'assets/christmas/kiro.png',
+  kiroSpriteSheet: 'assets/christmas/kiro.svg',
 
   enemySpriteSheets: {
     normal: {
-      blinky: 'assets/christmas/enemy-blinky.png',
-      pinky: 'assets/christmas/enemy-pinky.png',
-      inky: 'assets/christmas/enemy-inky.png',
-      clyde: 'assets/christmas/enemy-clyde.png',
+      blinky: 'assets/christmas/enemy-blinky.svg',
+      pinky: 'assets/christmas/enemy-pinky.svg',
+      inky: 'assets/christmas/enemy-inky.svg',
+      clyde: 'assets/christmas/enemy-clyde.svg',
     },
     // Frightened enemies display as melting snowmen in this theme.
-    frightened: 'assets/christmas/enemy-frightened.png',
+    frightened: 'assets/christmas/enemy-frightened.svg',
   },
 
-  mazeTileSet: 'assets/christmas/maze-tiles.png',
-  dotSprite: 'assets/christmas/dot.png',
-  powerPelletSprite: 'assets/christmas/power-pellet.png',
-  ghostPelletSprite: 'assets/christmas/ghost-pellet.png',
+  mazeTileSet: 'assets/christmas/maze-tiles.svg',
+  dotSprite: 'assets/christmas/dot.svg',
+  powerPelletSprite: 'assets/christmas/power-pellet.svg',
+  ghostPelletSprite: 'assets/christmas/ghost-pellet.svg',
 
   // Food items: candy cane, ornament, gingerbread man, snowflake.
   foodItemSprites: [
-    'assets/christmas/food-candy-cane.png',
-    'assets/christmas/food-ornament.png',
-    'assets/christmas/food-gingerbread-man.png',
-    'assets/christmas/food-snowflake.png',
+    'assets/christmas/food-candy-cane.svg',
+    'assets/christmas/food-ornament.svg',
+    'assets/christmas/food-gingerbread-man.svg',
+    'assets/christmas/food-snowflake.svg',
   ],
 
   // Festive dark green and red color scheme.
