@@ -504,6 +504,99 @@ window.addEventListener('resize', resize);
 
 ---
 
+## Ghost Pellets Extension (Requirement 12)
+
+This section extends the implemented base game with ghost pellets. All changes are incremental edits to existing modules. Research was not required; the design reuses the existing tunnel wraparound, frightened-duration formula, and level-complete check.
+
+### Design Decisions
+
+| Decision | Choice | Rationale |
+|----------|--------|-----------|
+| Tile representation | Add `'ghost-pellet'` to `TileState` | Mirrors `power-pellet`; the live grid in `GameCore` already removes collected tiles by overwriting with `empty`. |
+| Ghost mode state location | `KiroState.ghostModeTimer` (seconds, 0 = inactive) plus derived `ghostMode` boolean in snapshot | Ghost mode is a Kiro property, and a timer of 0 avoids a second source of truth. |
+| Duration | Reuse the function that computes frightened duration (`max(2.0, 7.0 - 0.5 × (L-1))`) via a shared helper `getPowerDuration(level)` exported from `FrightenedSystem` | Guarantees both durations stay equal if the formula changes. |
+| Enemy interaction | `CollisionSystem` skips enemy overlap handling entirely when `ghostModeActive` is true | Satisfies both "no death" and "no eat" with one guard, including when frightened mode is also active. |
+| Wall passage | `MovementSystem` receives a `ghostMode` flag; `isPassable` returns true for any in-bounds tile except it still treats out-of-bounds as wrap | Keeps existing passability logic for normal play. |
+| Boundary wrap | In ghost mode, tile coordinates are wrapped with modulo on `MAZE_COLS` and `MAZE_ROWS` | Same behavior as tunnel wraparound, generalized to all edges. |
+| Push-out | Breadth-first search outward from Kiro's tile over the 4-neighborhood (with boundary wrap) to the nearest non-wall, non-ghost-house tile; ties resolved in order up, down, left, right | Deterministic and testable. |
+| Placement | New `placeGhostPellets` step in `MazeGenerator` run after power pellet placement, using the same seeded PRNG stream | Keeps determinism given a seed. |
+| Level completion | `CollisionSystem` `levelComplete` check also scans for `ghost-pellet` | Consistent with existing logic that counts dots and power pellets. |
+| Ghost pellet points | 50 (`GHOST_PELLET_POINTS`) | Assumption stated in requirements. |
+
+### Module Changes
+
+| Module | Change |
+|--------|--------|
+| `core/config.ts` | Add `GHOST_PELLET_POINTS = 50`, `GHOST_PELLET_COUNT = 2`, `GHOST_PELLET_MIN_SPACING = 8`, `GHOST_MODE_ALPHA = 0.5`. |
+| `core/types.ts` | Add `'ghost-pellet'` to `TileState`; add `ghostMode: boolean` and `ghostModeSecondsLeft: number` to `EntitySnapshot` consumers via a new `KiroSnapshot extends EntitySnapshot`; add `ghostPelletPositions` to `MazeSnapshot`; add `{ type: 'ghost-pellet'; points: 50 }` to `ScoreEvent`; add `ghostModeSecondsLeft` to `HUDSnapshot`. |
+| `core/MazeGenerator.ts` | Add `ghostPelletCount?: number` to `MazeGeneratorOptions` (default 2); add `ghostPelletPositions` to `MazeLayout`; add `placeGhostPellets`; extend `isNavigable`; extend `getMazeSnapshot`. |
+| `core/entities/Kiro.ts` | Add `ghostModeTimer: number` to `KiroState`; reset it in the death and level reset paths; expose in snapshot. |
+| `core/systems/FrightenedSystem.ts` | Export `getPowerDuration(level)` and use it internally. |
+| `core/systems/MovementSystem.ts` | Accept ghost mode for Kiro movement: wall passage, full-boundary wrap, and `pushOutOfWall(maze, tileX, tileY)`. |
+| `core/systems/CollisionSystem.ts` | Collect `ghost-pellet` (`ghostPelletCollected`, score event); skip enemy overlap when `ghostModeActive`; include `ghost-pellet` in level-complete scan. |
+| `core/GameCore.ts` | Remove collected ghost pellet tile; call `activateGhostMode`; decrement timer each tick; on expiry call push-out; clear ghost mode on death reset, level change, and `reset()`; add ghost pellet data to snapshot. |
+| `core/themes/*` | Add `ghostPelletSprite` to `ThemeAssets` and to Halloween, Thanksgiving, and Christmas themes. |
+| `web/Renderer.ts` | Draw ghost pellets (sprite, placeholder circle with ghost-shaped outline on load failure); draw Kiro with `globalAlpha = GHOST_MODE_ALPHA` in ghost mode. |
+| `web/HUD.ts` | Show a ghost mode countdown while `ghostModeSecondsLeft > 0`. |
+
+### Interfaces
+
+```typescript
+// config.ts
+export const GHOST_PELLET_POINTS = 50;
+export const GHOST_PELLET_COUNT = 2;
+export const GHOST_PELLET_MIN_SPACING = 8;   // Manhattan distance in tiles
+export const GHOST_MODE_ALPHA = 0.5;
+
+// FrightenedSystem.ts
+export function getPowerDuration(level: number): number; // max(2.0, 7.0 - 0.5 * (level - 1))
+
+// MazeGenerator.ts
+export interface MazeGeneratorOptions { /* existing */ ghostPelletCount?: number; }
+export interface MazeLayout { /* existing */ ghostPelletPositions: { x: number; y: number }[]; }
+
+// MovementSystem.ts
+export function pushOutOfWall(maze: MazeLayout, tileX: number, tileY: number): { x: number; y: number };
+
+// types.ts
+export type TileState = 'wall' | 'dot' | 'power-pellet' | 'ghost-pellet' | 'empty' | 'ghost-house';
+export interface KiroSnapshot extends EntitySnapshot {
+  ghostMode: boolean;
+  ghostModeSecondsLeft: number;
+}
+```
+
+### Ghost Pellet Placement Algorithm
+
+1. After power pellets are placed, collect candidate tiles: navigable tiles with tile type `dot` (so they are not pellets, Kiro start, tunnel exits, or ghost house).
+2. Shuffle the candidates with the seeded PRNG.
+3. Iterate and accept a candidate if its Manhattan distance to every accepted ghost pellet is at least `GHOST_PELLET_MIN_SPACING`.
+4. Stop when `ghostPelletCount` positions are accepted. If the candidates are exhausted first, halve the required spacing and repeat; this fallback is not expected on a 28×31 maze.
+5. Overwrite accepted tiles with `ghost-pellet` and record positions in `ghostPelletPositions`.
+
+### Ghost Mode Flow
+
+```mermaid
+stateDiagram-v2
+    [*] --> Normal
+    Normal --> Ghost : ghost pellet eaten (timer = duration)
+    Ghost --> Ghost : ghost pellet eaten (timer reset)
+    Ghost --> Normal : timer = 0, Kiro on open tile
+    Ghost --> PushOut : timer = 0, Kiro in wall
+    PushOut --> Normal : Kiro moved to nearest open tile
+    Ghost --> Normal : death reset / new level / reset()
+```
+
+Frightened mode runs independently. While `ghostModeTimer > 0`, `CollisionSystem` ignores enemy overlap, so enemies are neither eaten nor lethal.
+
+### Error Handling
+
+- If `ghostPelletCount` is 0 or negative, no ghost pellets are placed.
+- If no non-wall tile is found during push-out (not expected, since the maze is connected), Kiro is moved to `kiroStart`.
+- Ghost mode movement uses modulo wrapping, so no out-of-bounds clamping is triggered for Kiro in ghost mode.
+
+---
+
 ## Correctness Properties
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a system — essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
@@ -691,6 +784,114 @@ window.addEventListener('resize', resize);
 
 ---
 
+### Property 24: Ghost pellet count and placement validity
+
+*For any* valid seed and complexity, a generated maze SHALL contain exactly `ghostPelletCount` (default 2) ghost pellets, every ghost pellet SHALL be on a navigable tile reachable from `kiroStart`, and no ghost pellet SHALL coincide with a power pellet, `kiroStart`, a tunnel exit, or a ghost house tile.
+
+**Validates: Requirements 12.1, 12.2**
+
+---
+
+### Property 25: Ghost pellet minimum spacing
+
+*For any* valid seed and complexity, the Manhattan distance between every pair of ghost pellets in a generated maze SHALL be at least `GHOST_PELLET_MIN_SPACING`.
+
+**Validates: Requirements 12.3**
+
+---
+
+### Property 26: Ghost pellet placement is deterministic
+
+*For any* valid seed and options, calling `generateMaze` twice SHALL produce identical `ghostPelletPositions`.
+
+**Validates: Requirements 12.4**
+
+---
+
+### Property 27: Ghost pellet collection awards points, removes the pellet, and activates ghost mode
+
+*For any* ghost pellet tile and any level, when Kiro's tile equals that tile, the score SHALL increase by exactly 50, the tile SHALL become `empty`, and Ghost Mode SHALL be active.
+
+**Validates: Requirements 12.5**
+
+---
+
+### Property 28: Ghost mode duration equals frightened duration and resets on re-collection
+
+*For any* level L ≥ 1, activating Ghost Mode SHALL set the Ghost Mode Timer to `max(2.0, 7.0 - 0.5 × (L - 1))`, which equals the Frightened Mode duration for L. *For any* elapsed time within an active window, collecting another ghost pellet SHALL reset the timer to that same full duration.
+
+**Validates: Requirements 12.6, 12.7**
+
+---
+
+### Property 29: Ghost mode makes Kiro invulnerable
+
+*For any* game state in which Ghost Mode is active and Kiro's tile equals the tile of a chase or scatter enemy, applying one `tick()` SHALL leave the life count unchanged and SHALL NOT enter the `dying` or `game-over` state.
+
+**Validates: Requirements 12.10**
+
+---
+
+### Property 30: Ghost mode disables eating enemies
+
+*For any* game state in which Ghost Mode is active, Frightened Mode is active, and Kiro's tile equals a frightened enemy's tile, applying one `tick()` SHALL leave the enemy's mode and the score unchanged.
+
+**Validates: Requirements 12.11, 12.12**
+
+---
+
+### Property 31: Ghost mode permits wall movement
+
+*For any* maze and any in-bounds wall tile adjacent to Kiro's tile, while Ghost Mode is active, moving Kiro toward that tile SHALL result in Kiro occupying that tile.
+
+**Validates: Requirements 12.8**
+
+---
+
+### Property 32: Ghost mode boundary wrap
+
+*For any* edge tile and any outward direction, while Ghost Mode is active, moving Kiro past the boundary SHALL place Kiro at the opposite edge in the same row (horizontal) or column (vertical).
+
+**Validates: Requirements 12.9**
+
+---
+
+### Property 33: Push-out lands on the nearest non-wall tile
+
+*For any* maze and any wall tile position where Kiro is located when Ghost Mode expires, the resulting tile SHALL be a non-wall tile, and its Manhattan distance (with boundary wrap) from the starting tile SHALL be less than or equal to the distance of every other non-wall tile.
+
+**Validates: Requirements 12.13, 12.14**
+
+---
+
+### Property 34: Ghost mode is cleared on reset paths
+
+*For any* state with Ghost Mode active, a death reset, a level transition, or `reset()` SHALL leave the Ghost Mode Timer at 0.
+
+**Validates: Requirements 12.15**
+
+---
+
+### Property 35: Level completes only when ghost pellets are also consumed
+
+*For any* maze in which all dots and power pellets are collected, the level-complete check SHALL return true if and only if no ghost pellets remain.
+
+**Validates: Requirements 12.16**
+
+---
+
+### Property 36: Ghost pellet snapshot round trip
+
+*For any* game state, the `GameSnapshot` SHALL list as `maze.ghostPelletPositions` exactly the set of tiles in `maze.tiles` equal to `ghost-pellet`, and `kiro.ghostMode` SHALL equal `kiro.ghostModeSecondsLeft > 0`.
+
+**Validates: Requirements 12.17**
+
+---
+
+The theme completeness test from the base game is extended: for any registered theme, `ghostPelletSprite` SHALL also be non-null and non-empty (validates Requirement 12.18).
+
+---
+
 ## Testing Strategy
 
 ### Unit Tests (Example-Based)
@@ -739,3 +940,18 @@ Property tests verify invariants that must hold for all valid inputs. Each test 
 | 21 — HUD reflects changes in same tick | Snapshot HUD updated same tick | Random scoring/life/level events |
 | 22 — Maze connectivity | Every navigable tile reachable from kiroStart | Random seeds, complexity levels 0.0–1.0 |
 | 23 — Theme-geometry independence | tiles[][] identical across all themes for same MazeLayout | All theme pairs, random MazeLayouts |
+| 24 — Ghost pellet count/validity | Count and tile validity | Random seeds, complexity 0.0–1.0 |
+| 25 — Ghost pellet spacing | Pairwise Manhattan distance ≥ min | Random seeds, complexity 0.0–1.0 |
+| 26 — Ghost pellet determinism | Same seed gives same positions | Random seeds |
+| 27 — Ghost pellet collection | +50, tile removed, ghost mode on | Ghost pellet tiles, random levels |
+| 28 — Ghost duration equals frightened | Timer = getPowerDuration(L); reset on re-collect | Random levels 1–20, elapsed time |
+| 29 — No death in ghost mode | Lives unchanged on overlap | Random enemy modes (chase/scatter), positions |
+| 30 — No eating in ghost mode | Enemy and score unchanged | Random frightened enemies, positions |
+| 31 — Wall movement in ghost mode | Kiro enters adjacent wall tile | Random mazes, wall positions |
+| 32 — Boundary wrap | Opposite edge placement | All edge tiles, directions |
+| 33 — Push-out nearest non-wall | Result non-wall and minimal distance | Random mazes, wall positions |
+| 34 — Ghost mode cleared on resets | Timer = 0 after reset paths | Random ghost timers, reset path |
+| 35 — Level complete includes ghost pellets | Complete iff no ghost pellets | Random tile grids |
+| 36 — Snapshot consistency | Positions match tiles; flag matches timer | Random game states |
+
+Ghost pellet unit tests (example-based): default maze has 2 ghost pellets; ghost pellet and power pellet both consumed leaves frightened timers running while eating is disabled; ghost mode expiry inside a wall moves Kiro to a known nearest open tile in a hand-built maze; each of the three themes defines `ghostPelletSprite`; the Renderer draws a placeholder when the ghost pellet sprite is missing; the HUD shows the ghost mode countdown only while ghost mode is active. Property tests use fast-check with at least 100 iterations and the tag format **Feature: kiroman-game, Property N: \<title\>**.

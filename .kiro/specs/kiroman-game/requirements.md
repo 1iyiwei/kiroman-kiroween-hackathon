@@ -181,3 +181,55 @@ Kiroman is a cross-platform game based on classic Pac-Man with a role reversal: 
 4. THE maze geometry (wall/path tile layout) SHALL be independent of the active Theme; the Theme SHALL only control the visual assets applied to each tile type (wall texture, floor color, decorations), not which tiles are walls or paths.
 5. THE Game Core SHALL expose the generated maze layout as part of the GameSnapshot so both the Web Frontend and Android Frontend can render it without maintaining independent maze state.
 6. Power Pellet positions SHALL be chosen by the maze generator (not hardcoded), placed in navigable corner-like regions of the generated maze, with count determined by the current level formula.
+
+---
+
+## Ghost Pellets Feature Extension
+
+### Additional Glossary Terms
+
+- **Maze_Generator**: The `generateMaze` module in the Game Core that produces a seeded Maze layout (Requirement 11).
+- **Ghost Pellet**: A collectible item, distinct from a Power Pellet, placed on an open tile of the Maze; consuming one activates Ghost Mode for Kiro.
+- **Ghost Mode**: A temporary state of Kiro in which Kiro passes through wall tiles, wraps across the outer Maze boundary, cannot be killed by PacMan Enemies, and cannot eat PacMan Enemies.
+- **Ghost Mode Timer**: The remaining Ghost Mode time in seconds, stored in the Kiro state and exposed in the GameSnapshot.
+- **Ghost Pellet Count**: The number of Ghost Pellets the Maze Generator places in a freshly generated Maze; the default is 2 (`GHOST_PELLET_COUNT`).
+- **Minimum Ghost Pellet Spacing**: The minimum Manhattan distance in tiles between any two Ghost Pellet positions in a freshly generated Maze; the default is 8 tiles (`GHOST_PELLET_MIN_SPACING`).
+- **Push-Out**: The relocation of Kiro from a wall tile to the nearest non-wall tile when Ghost Mode ends while Kiro occupies a wall tile.
+
+### Assumptions
+
+- Ghost Pellets award 50 points, the same as Power Pellets (`GHOST_PELLET_POINTS = 50`).
+- Ghost Pellets count toward level completion. The existing level-complete check (no `dot` or `power-pellet` tiles remain) is extended to include `ghost-pellet` tiles, so a level completes only when all Dots, Power Pellets, and Ghost Pellets are consumed. Ghost Pellets are always reachable because they are placed on open tiles that pass the connectivity check.
+- Ghost Pellet count is fixed at 2 per Maze and does not vary with level.
+- Ghost Mode duration is computed with the same formula as Frightened Mode duration (Requirement 4.2), so Level L gives `max(2.0, 7.0 - 0.5 × (L - 1))` seconds.
+- Ghost Mode and Frightened Mode are independent timers and can be active at the same time.
+- Ghost Mode does not interact with the Ghost House walls or enemy movement; only Kiro gains wall-tunneling.
+
+### Requirement 12: Ghost Pellets and Ghost Mode
+
+**User Story:** As a player, I want to eat ghost pellets that let Kiro pass through walls like a ghost for a short time, so that I can take shortcuts and escape enemies.
+
+#### Acceptance Criteria
+
+1. THE Maze_Generator SHALL place exactly 2 Ghost Pellets in each generated Maze by default.
+2. THE Maze_Generator SHALL place each Ghost Pellet on a navigable tile that is not a Power Pellet position, Kiro's starting position, a tunnel exit, or inside the Ghost House.
+3. THE Maze_Generator SHALL place Ghost Pellets so that the Manhattan distance between any two Ghost Pellets is at least the Minimum Ghost Pellet Spacing.
+4. WHEN `generateMaze` is called twice with the same seed and options, THE Maze_Generator SHALL produce identical Ghost Pellet positions.
+5. WHEN Kiro's tile overlaps a Ghost Pellet, THE Game Core SHALL remove the Ghost Pellet from the Maze, add 50 points to the Score, and activate Ghost Mode.
+6. WHEN Ghost Mode is activated, THE Game Core SHALL set the Ghost Mode Timer to `max(2.0, 7.0 - 0.5 × (L - 1))` seconds at Level L.
+7. WHEN Kiro collects a Ghost Pellet while Ghost Mode is active, THE Game Core SHALL reset the Ghost Mode Timer to its full duration for the current Level.
+8. WHILE Ghost Mode is active, THE Game Core SHALL allow Kiro to move into wall tiles, including tiles of the Ghost House border.
+9. WHILE Ghost Mode is active, WHEN Kiro moves past the outer Maze boundary in any direction, THE Game Core SHALL place Kiro on the opposite side of the Maze in the same row or column.
+10. WHILE Ghost Mode is active, WHEN Kiro's tile overlaps a PacMan Enemy that is in chase or scatter mode, THE Game Core SHALL leave Kiro's Lives unchanged.
+11. WHILE Ghost Mode is active, WHEN Kiro's tile overlaps a PacMan Enemy that is in Frightened Mode, THE Game Core SHALL leave the enemy state and the Score unchanged, even if a Power Pellet was also collected.
+12. WHILE Ghost Mode is active and a Power Pellet has been collected, THE Game Core SHALL continue to run the Frightened Mode timer and enemy frightened behavior.
+13. WHEN the Ghost Mode Timer reaches 0 and Kiro occupies a non-wall tile, THE Game Core SHALL end Ghost Mode and continue normal movement.
+14. WHEN the Ghost Mode Timer reaches 0 and Kiro occupies a wall tile, THE Game Core SHALL move Kiro to the nearest non-wall tile by Manhattan distance, resolving ties in the order up, down, left, right, and end Ghost Mode.
+15. WHEN the Game Core resets entity positions after a death, starts a new Level, or resets the game, THE Game Core SHALL end Ghost Mode and set the Ghost Mode Timer to 0.
+16. WHEN all Dots, Power Pellets, and Ghost Pellets in the Maze are collected, THE Game Core SHALL transition the game to the level-transition state.
+17. THE Game Core SHALL expose the Ghost Mode state, the Ghost Mode Timer, and the Ghost Pellet positions in the GameSnapshot.
+18. THE Theme Registry SHALL define a Ghost Pellet sprite slot in the Theme asset set for each registered Theme, with a placeholder asset path for Halloween, Thanksgiving, and Christmas.
+19. IF the Ghost Pellet sprite asset fails to load, THEN THE Web Frontend SHALL draw a placeholder shape for the Ghost Pellet.
+20. THE Web Frontend SHALL render Ghost Pellets with a visual appearance distinct from Dots and Power Pellets.
+21. WHILE Ghost Mode is active, THE Web Frontend SHALL render Kiro with reduced opacity.
+22. WHILE Ghost Mode is active, THE HUD SHALL display the remaining Ghost Mode time in seconds.

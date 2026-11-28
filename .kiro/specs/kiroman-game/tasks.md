@@ -295,8 +295,152 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
 - [x] 14. Final Checkpoint — Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
+- [ ] 15. Add ghost pellet types and configuration
+  - [ ] 15.1 Extend `config.ts` and `types.ts`
+    - Add `GHOST_PELLET_POINTS = 50`, `GHOST_PELLET_COUNT = 2`, `GHOST_PELLET_MIN_SPACING = 8`, `GHOST_MODE_ALPHA = 0.5` to `core/config.ts`
+    - Add `'ghost-pellet'` to `TileState`; add `ghostPelletPositions` to `MazeSnapshot`; add `KiroSnapshot` with `ghostMode` and `ghostModeSecondsLeft`; add `{ type: 'ghost-pellet'; points: 50 }` to `ScoreEvent`; add `ghostModeSecondsLeft` to `HUDSnapshot`
+    - Update `core/index.ts` exports and any exhaustive switches on `TileState` or `ScoreEvent` so the project still compiles
+    - _Requirements: 12.1, 12.5, 12.17_
+
+  - [ ]* 15.2 Write unit tests for the new config constants
+    - Extend `core/config.test.ts` to assert the ghost pellet constants and that `GHOST_PELLET_POINTS` equals `PELLET_POINTS`
+    - _Requirements: 12.1, 12.5_
+
+- [ ] 16. Generate ghost pellets in the Maze Generator
+  - [ ] 16.1 Extend `MazeGenerator.ts`
+    - Add optional `ghostPelletCount` (default `GHOST_PELLET_COUNT`) to `MazeGeneratorOptions` and `ghostPelletPositions` to `MazeLayout`
+    - Implement `placeGhostPellets` after power pellet placement: seeded shuffle of `dot` tiles, accept candidates with Manhattan distance ≥ `GHOST_PELLET_MIN_SPACING` from accepted pellets, halve spacing if candidates run out, overwrite accepted tiles with `ghost-pellet`
+    - Extend `isNavigable` and the flood-fill connectivity check to treat `ghost-pellet` as navigable
+    - Extend `getMazeSnapshot()` with `ghostPelletPositions`
+    - _Requirements: 12.1, 12.2, 12.3, 12.4_
+
+  - [ ]* 16.2 Write property test for ghost pellet count and placement validity (Property 24)
+    - **Property 24: Ghost pellet count and placement validity**
+    - **Validates: Requirements 12.1, 12.2**
+
+  - [ ]* 16.3 Write property test for ghost pellet spacing (Property 25)
+    - **Property 25: Ghost pellet minimum spacing**
+    - **Validates: Requirements 12.3**
+
+  - [ ]* 16.4 Write property test for ghost pellet determinism (Property 26)
+    - **Property 26: Ghost pellet placement is deterministic**
+    - **Validates: Requirements 12.4**
+
+  - [ ]* 16.5 Update existing maze unit tests
+    - Update `MazeGenerator.smoke.test.ts` so dot coverage (Property 6) and connectivity (Property 22) checks account for `ghost-pellet` tiles
+    - _Requirements: 12.1, 12.2_
+
+- [ ] 17. Implement ghost mode in Kiro and MovementSystem
+  - [ ] 17.1 Add ghost mode state to `Kiro.ts` and the shared duration helper
+    - Add `ghostModeTimer` to `KiroState` (initial 0) and expose `ghostMode` and `ghostModeSecondsLeft` in the Kiro snapshot
+    - Export `getPowerDuration(level)` from `FrightenedSystem.ts` and make the existing frightened activation use it
+    - Add `activateGhostMode(kiro, level)` and `tickGhostMode(kiro, dt)` helpers
+    - _Requirements: 12.5, 12.6, 12.7_
+
+  - [ ] 17.2 Extend `MovementSystem.ts` for ghost mode movement
+    - When ghost mode is active, treat wall tiles as passable for Kiro and wrap tile coordinates with modulo on `MAZE_COLS` and `MAZE_ROWS` at all four boundaries
+    - Implement `pushOutOfWall(maze, tileX, tileY)` using breadth-first search with boundary wrap, tie order up, down, left, right; fall back to `kiroStart`
+    - Keep non-ghost movement unchanged
+    - _Requirements: 12.8, 12.9, 12.13, 12.14_
+
+  - [ ]* 17.3 Write property test for ghost mode duration (Property 28)
+    - **Property 28: Ghost mode duration equals frightened duration and resets on re-collection**
+    - **Validates: Requirements 12.6, 12.7**
+
+  - [ ]* 17.4 Write property test for wall movement (Property 31)
+    - **Property 31: Ghost mode permits wall movement**
+    - **Validates: Requirements 12.8**
+
+  - [ ]* 17.5 Write property test for boundary wrap (Property 32)
+    - **Property 32: Ghost mode boundary wrap**
+    - **Validates: Requirements 12.9**
+
+  - [ ]* 17.6 Write property test for push-out (Property 33)
+    - **Property 33: Push-out lands on the nearest non-wall tile**
+    - **Validates: Requirements 12.13, 12.14**
+
+- [ ] 18. Integrate ghost pellets into CollisionSystem, ScoringSystem, and GameCore
+  - [ ] 18.1 Extend `CollisionSystem.ts` and `ScoringSystem.ts`
+    - Detect `ghost-pellet` under Kiro: set `ghostPelletCollected`, emit the `ghost-pellet` score event worth 50 points
+    - Add a `ghostModeActive` input and skip all enemy overlap handling (no death, no eat) when it is true
+    - Include `ghost-pellet` tiles in the level-complete scan
+    - Make `ScoringSystem.applyScoreEvents` handle the new event type, including the bonus life threshold check
+    - _Requirements: 12.5, 12.10, 12.11, 12.16_
+
+  - [ ] 18.2 Wire ghost mode into `GameCore.ts`
+    - Overwrite a collected `ghost-pellet` tile with `empty`; call `activateGhostMode` with the current level
+    - Tick the ghost mode timer every `playing` tick; on expiry, if Kiro is on a wall tile, relocate with `pushOutOfWall`
+    - Leave the frightened timers and combo state untouched by ghost mode
+    - Clear `ghostModeTimer` on death reset, level transition, and `reset()`
+    - Include `ghostPelletPositions`, `kiro.ghostMode`, `kiro.ghostModeSecondsLeft`, and `hud.ghostModeSecondsLeft` in the snapshot
+    - _Requirements: 12.5, 12.6, 12.7, 12.11, 12.12, 12.13, 12.14, 12.15, 12.17_
+
+  - [ ]* 18.3 Write property test for ghost pellet collection (Property 27)
+    - **Property 27: Ghost pellet collection awards points, removes the pellet, and activates ghost mode**
+    - **Validates: Requirements 12.5**
+
+  - [ ]* 18.4 Write property test for ghost mode invulnerability (Property 29)
+    - **Property 29: Ghost mode makes Kiro invulnerable**
+    - **Validates: Requirements 12.10**
+
+  - [ ]* 18.5 Write property test for disabled eating (Property 30)
+    - **Property 30: Ghost mode disables eating enemies**
+    - **Validates: Requirements 12.11, 12.12**
+
+  - [ ]* 18.6 Write property test for reset paths (Property 34)
+    - **Property 34: Ghost mode is cleared on reset paths**
+    - **Validates: Requirements 12.15**
+
+  - [ ]* 18.7 Write property test for level completion (Property 35)
+    - **Property 35: Level completes only when ghost pellets are also consumed**
+    - **Validates: Requirements 12.16**
+
+  - [ ]* 18.8 Write property test for snapshot consistency (Property 36)
+    - **Property 36: Ghost pellet snapshot round trip**
+    - **Validates: Requirements 12.17**
+
+  - [ ]* 18.9 Write unit tests for ghost mode scenarios
+    - Eat a ghost pellet then a power pellet: frightened timers run, enemy overlap changes nothing
+    - Ghost mode expiry inside a wall in a hand-built maze moves Kiro to the known nearest open tile
+    - Eating a second ghost pellet restarts the timer
+    - Extend `GameState.test.ts` and `FrightenedSystem.test.ts` as needed
+    - _Requirements: 12.7, 12.11, 12.12, 12.14_
+
+- [ ] 19. Checkpoint — Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [ ] 20. Add ghost pellet theme assets
+  - [ ] 20.1 Extend `ThemeRegistry.ts` and the three theme files
+    - Add `ghostPelletSprite: string` to `ThemeAssets`
+    - Add placeholder paths in `halloween.ts`, `thanksgiving.ts`, and `christmas.ts` (for example `assets/halloween/ghost-pellet.png`)
+    - _Requirements: 12.18_
+
+  - [ ]* 20.2 Extend theme completeness property test (Property 15)
+    - **Property 15: Every registered theme has all required asset slots populated** (now includes `ghostPelletSprite`)
+    - **Validates: Requirements 12.18**
+
+- [ ] 21. Render ghost pellets, ghost mode Kiro, and HUD indicator
+  - [ ] 21.1 Extend `Renderer.ts`
+    - Draw ghost pellets after power pellets using `ghostPelletSprite`; when the sprite is not loaded, draw a placeholder ghost-shaped glyph in a color distinct from dots and power pellets
+    - Draw Kiro with `globalAlpha = GHOST_MODE_ALPHA` while `kiro.ghostMode` is true, and restore alpha afterward
+    - Include the ghost pellet sprite in the pre-load list in `main.ts` with a failure fallback to the placeholder
+    - _Requirements: 12.19, 12.20, 12.21_
+
+  - [ ] 21.2 Extend `HUD.ts`
+    - Show the remaining ghost mode seconds (one decimal place) while `ghostModeSecondsLeft > 0`; hide it otherwise
+    - _Requirements: 12.22_
+
+  - [ ]* 21.3 Write unit tests for rendering and HUD
+    - Mock canvas context: placeholder drawn when sprite missing, alpha set and restored in ghost mode
+    - HUD shows the countdown only while ghost mode is active
+    - _Requirements: 12.19, 12.20, 12.21, 12.22_
+
+- [ ] 22. Final checkpoint — Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
 ## Notes
 
+- Tasks 15–22 extend the already implemented base game; they edit existing modules and add no new top-level modules
 - Tasks marked with `*` are optional and can be skipped for a faster MVP
 - Each task references specific requirements for traceability
 - The Game Core (`core/`) must have zero imports of browser, DOM, or Android APIs at all times — verify with a CI lint rule
@@ -339,7 +483,18 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     { "id": 25, "tasks": ["12.3", "12.4"] },
     { "id": 26, "tasks": ["13.1"] },
     { "id": 27, "tasks": ["13.2"] },
-    { "id": 28, "tasks": ["14"] }
+    { "id": 28, "tasks": ["14"] },
+    { "id": 29, "tasks": ["15.1"] },
+    { "id": 30, "tasks": ["15.2", "16.1", "17.1"] },
+    { "id": 31, "tasks": ["16.2", "16.3", "16.4", "16.5", "17.2"] },
+    { "id": 32, "tasks": ["17.3", "17.4", "17.5", "17.6", "18.1"] },
+    { "id": 33, "tasks": ["18.2"] },
+    { "id": 34, "tasks": ["18.3", "18.4", "18.5", "18.6", "18.7", "18.8", "18.9"] },
+    { "id": 35, "tasks": ["19"] },
+    { "id": 36, "tasks": ["20.1"] },
+    { "id": 37, "tasks": ["20.2", "21.1", "21.2"] },
+    { "id": 38, "tasks": ["21.3"] },
+    { "id": 39, "tasks": ["22"] }
   ]
 }
 ```
