@@ -4,7 +4,7 @@
  * Requirements: 4.2, 4.4, 4.6, 4.7
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
   activateFrightened,
   updateFrightened,

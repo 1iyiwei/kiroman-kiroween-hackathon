@@ -3,7 +3,7 @@
  * Covers: direction queuing, tile-boundary movement, wall stopping, tunnel wraparound.
  * Requirements: 1.2, 1.4
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { updateKiroMovement, enqueueDirection, computePixelPosition } from './MovementSystem.js';
 import type { KiroState } from '../entities/Kiro.js';
 import type { MazeLayout } from '../MazeGenerator.js';

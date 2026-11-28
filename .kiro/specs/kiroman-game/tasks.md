@@ -224,7 +224,7 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - Verify fallback to current theme on unknown `setTheme()` call
     - _Requirements: 5.6, 10.4_
 
-- [ ] 9. Assemble `GameCore.ts` — the public platform-agnostic API
+- [x] 9. Assemble `GameCore.ts` — the public platform-agnostic API
   - Wire together all systems: `MovementSystem`, `CollisionSystem`, `ScoringSystem`, `FrightenedSystem`, state machine, `Maze`, `Kiro`, all enemies, and `ThemeRegistry`
   - Implement `sendInput(event)`: validate direction, enqueue (bounded queue of 2)
   - Implement `tick(dt)`: guard on negative dt (throw); guard on zero (no-op); dispatch by state; return `GameSnapshot`
@@ -235,37 +235,37 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
   - Export the public barrel from `core/index.ts`
   - _Requirements: 9.1, 9.2, 9.3, 9.5_
 
-- [~] 10. Checkpoint — Ensure all tests pass
+- [x] 10. Checkpoint — Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 11. Implement the Web Frontend — Renderer
-  - [~] 11.1 Create `web/index.html` and `web/main.ts` bootstrap
+- [x] 11. Implement the Web Frontend — Renderer
+  - [x] 11.1 Create `web/index.html` and `web/main.ts` bootstrap
     - Set up the HTML5 Canvas element with the correct aspect ratio
     - Implement canvas scaling via the `resize()` function from the design (fills viewport, maintains aspect ratio)
     - Pre-load all sprite sheets for the active theme before starting the game loop
     - Implement the `requestAnimationFrame` game loop with 100 ms dt cap
     - _Requirements: 8.1, 8.4, 8.5_
 
-  - [~] 11.2 Implement `Renderer.ts` Canvas drawing
+  - [x] 11.2 Implement `Renderer.ts` Canvas drawing
     - Draw in the fixed order: background → maze tiles → dots → power pellets → enemies → Kiro → HUD
     - Apply theme assets from the active `Theme` for all sprites (Kiro sprite with animation frame, enemy sprites switching between normal/food-item sheets based on mode, maze tile set, dot/pellet sprites)
     - Render `Eaten` state enemies as invisible floating eyes sprite
     - Render overlay messages (`overlayMessage` from `HUDSnapshot`) centered on the canvas
     - _Requirements: 8.1, 4.3, 5.5_
 
-  - [~] 11.3 Implement `HUD.ts` score/lives/level/theme overlay
+  - [x] 11.3 Implement `HUD.ts` score/lives/level/theme overlay
     - Render score updated within one rendered frame of any `ScoreEvent` in `pendingEvents`
     - Render remaining lives as a row of Kiro sprite icons
     - Render current level number and active theme name
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5_
 
-- [ ] 12. Implement the Web Frontend — InputAdapter
-  - [~] 12.1 Implement `InputAdapter.ts` for keyboard input
+- [x] 12. Implement the Web Frontend — InputAdapter
+  - [x] 12.1 Implement `InputAdapter.ts` for keyboard input
     - Map `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `w`, `a`, `s`, `d` to `Direction`
     - On `keydown`, call `core.sendInput({ type: 'direction', direction: dir })`
     - _Requirements: 8.2_
 
-  - [~] 12.2 Implement touch swipe input in `InputAdapter.ts`
+  - [x] 12.2 Implement touch swipe input in `InputAdapter.ts`
     - Track `touchstart` position; on `touchend`, compute dx/dy
     - Emit direction input only when `Math.hypot(dx, dy) >= 20`
     - Map swipe geometry to direction (|dx| ≥ |dy| → left/right; |dy| > |dx| → up/down)
@@ -280,8 +280,8 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - Verify each produces the correct `Direction` in the core input queue
     - _Requirements: 8.2_
 
-- [ ] 13. Wire the Web Frontend to the Game Core and validate HUD
-  - [~] 13.1 Connect all web modules in `main.ts`
+- [x] 13. Wire the Web Frontend to the Game Core and validate HUD
+  - [x] 13.1 Connect all web modules in `main.ts`
     - Connect `InputAdapter`, `Renderer`, and `HUD` to the `GameCore` instance
     - Confirm the game loop calls `core.tick(dt)` → `renderer.draw(snapshot, theme)` → `hud.update(snapshot.hud)` each frame
     - Verify `hud.overlayMessage` renders correctly for `start`, `level-transition`, and `game-over` states
@@ -292,7 +292,7 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - **Property 21: HUD snapshot reflects state changes within the same tick**
     - **Validates: Requirements 10.1, 10.2, 10.3**
 
-- [~] 14. Final Checkpoint — Ensure all tests pass
+- [x] 14. Final Checkpoint — Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
