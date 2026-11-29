@@ -619,6 +619,7 @@ export class GameCore implements IGameCore {
         dtSec,
         this.level,
       );
+      enemy.advanceAnimTimer(dtSec);
     }
 
     // 6. Check collisions.

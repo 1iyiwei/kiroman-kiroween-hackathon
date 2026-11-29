@@ -118,8 +118,21 @@ export const NULL_PERSONALITY: EnemyPersonality = {
 // PacManEnemy class
 // ---------------------------------------------------------------------------
 
+/**
+ * Frames in the enemy chomp cycle: mouth open, half, closed, half.
+ * Sheets with fewer frames (e.g. the 2-frame frightened sheet) wrap modulo
+ * their own frame count in the renderer.
+ */
+export const ENEMY_ANIM_FRAMES = 4;
+
+/** Seconds per enemy animation frame (12 FPS, the same rate as Kiro). */
+export const ENEMY_ANIM_FRAME_DURATION = 1 / 12;
+
 export class PacManEnemy {
   state: EnemyState;
+
+  /** Time accumulated toward the next animation frame, in seconds. */
+  private animTimer = 0;
 
   private readonly defaultReleaseTimer: number;
 
@@ -158,6 +171,24 @@ export class PacManEnemy {
   }
 
   // -------------------------------------------------------------------------
+  // Animation
+  // -------------------------------------------------------------------------
+
+  /**
+   * Advances the chomp animation by `dt` seconds (one frame per
+   * ENEMY_ANIM_FRAME_DURATION). Eaten enemies are drawn as eyes only, so
+   * their frame is left unchanged.
+   */
+  advanceAnimTimer(dt: number): void {
+    if (dt <= 0 || this.state.mode === 'eaten') return;
+    this.animTimer += dt;
+    while (this.animTimer >= ENEMY_ANIM_FRAME_DURATION) {
+      this.animTimer -= ENEMY_ANIM_FRAME_DURATION;
+      this.state.animFrame = (this.state.animFrame + 1) % ENEMY_ANIM_FRAMES;
+    }
+  }
+
+  // -------------------------------------------------------------------------
   // Reset
   // -------------------------------------------------------------------------
 
@@ -167,6 +198,7 @@ export class PacManEnemy {
    */
   reset(): void {
     const personality = this.state.personality;
+    this.animTimer = 0;
     this.state = PacManEnemy.initialState(
       this.state.id,
       this.defaultReleaseTimer,

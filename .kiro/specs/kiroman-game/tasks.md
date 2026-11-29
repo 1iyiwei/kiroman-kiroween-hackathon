@@ -575,6 +575,14 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
 - [x] 36. Document audio controls in the README and check the build
   - _Requirements: 18.10_
 
+- [x] 37. Enemy chomp animation
+  - [x] 37.1 Advance enemy `animFrame` in the core (`PacManEnemy.advanceAnimTimer`, called each playing tick)
+    - _Requirements: 19.2, 19.3, 19.4_
+  - [x] 37.2 Regenerate enemy sprites with a 4-frame chomp (`scripts/generate-character-skins.py`)
+    - _Requirements: 19.1_
+  - [x] 37.3 Tests for the animation cycle, eaten enemies, and pause (`core/entities/PacManEnemy.test.ts`)
+    - _Requirements: 19.2, 19.3, 19.4_
+
 ## Notes
 
 - Tasks 15–22 extend the already implemented base game; they edit existing modules and add no new top-level modules

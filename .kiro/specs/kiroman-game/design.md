@@ -644,7 +644,7 @@ Sprite_Strip file (SVG)
 | Slot | Frames | Content |
 |---|---|---|
 | `kiroSpriteSheet` | 4 | Mouth closed, half open, open, half open; facing right (Renderer rotates and mirrors for other directions). |
-| `enemySpriteSheets.normal.*` | 2 | Body wobble (feet or wings shifted between frames); facing neutral. |
+| `enemySpriteSheets.normal.*` | 4 | Chomp cycle (open, half, nearly closed, half), drawn facing right (revised by Requirement 19). |
 | `enemySpriteSheets.frightened` | 2 | Generic scared food blob; fallback for food item sprites. |
 | `mazeTileSet` | 1 | Optional wall texture, transparent where no texture is wanted. |
 | `dotSprite`, `powerPelletSprite`, `ghostPelletSprite` | 1 | Item centered in the frame with transparent margin. |

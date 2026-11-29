@@ -8,7 +8,8 @@ Generates the character sprites for all three themes:
                  the renderer mirrors it for "left" and never rotates it.
   * Enemies   -- evil Pac-Man variations (round body with a wedge mouth,
                  angry eye, fangs) in the classic colours with a themed accent.
-                 2 frames: mouth open / nearly closed. Drawn facing right;
+                 4 frames: mouth open, half, nearly closed, half (a chomp
+                 cycle). Drawn facing right;
                  the renderer rotates/mirrors them to face their direction.
 
 Output follows the Sprite_Strip convention: 64x64 frames laid out left to
@@ -148,6 +149,9 @@ def kiro_sheet(theme):
 
 CX, CY, R = 32.0, 33.0, 25.0
 
+# Mouth half-angle per chomp frame, in degrees.
+CHOMP_ANGLES = (40, 24, 6, 24)
+
 
 def pac_body(a_deg):
     a = math.radians(a_deg)
@@ -261,13 +265,14 @@ def enemy_sheet(theme, enemy):
         '    </radialGradient>\n'
         '  </defs>\n'
     )
-    for i, a in enumerate((38, 7)):
+    # Mouth half-angle per frame (degrees): open, half, nearly closed, half.
+    for i, a in enumerate(CHOMP_ANGLES):
         body = (
             f'    <path d="{pac_body(a)}" fill="url(#{gid})" stroke="{dark}" '
             'stroke-width="1.5" stroke-linejoin="round"/>\n'
         )
         out += g(i, body + accent(theme, enemy, dark) + fangs(a) + evil_eye())
-    return svg(2, out)
+    return svg(len(CHOMP_ANGLES), out)
 
 
 def main():

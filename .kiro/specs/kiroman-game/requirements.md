@@ -341,3 +341,11 @@ Kiroman is a cross-platform game based on classic Pac-Man with a role reversal: 
 9. THE Web Frontend SHALL start audio only after the first user gesture (browser autoplay rules).
 10. THE S key and a Sound button SHALL toggle all sound; THE B key SHALL toggle music only. Both settings SHALL persist across visits.
 11. THE Web Frontend SHALL deliver the events of every simulated sub-step of a frame (see Requirement 15.4), not only the last one.
+
+### Requirement 19: Enemy Chomp Animation
+**User Story:** As a player, I want the evil Pac-Men to open and close their mouths as they move, so that they look alive instead of static.
+#### Acceptance Criteria
+1. EACH normal-mode enemy sprite SHALL have 4 frames: mouth open, half open, nearly closed, half open (revises Requirement 14.3).
+2. WHILE the status is `playing`, THE Game Core SHALL advance each enemy's animation frame at 12 frames per second, cycling through 4 frames; sheets with fewer frames wrap modulo their frame count.
+3. THE Game Core SHALL NOT advance the frame of an enemy in `eaten` mode, and SHALL reset it to 0 when the enemy is reset.
+4. WHILE paused, enemy animation frames SHALL not change.
