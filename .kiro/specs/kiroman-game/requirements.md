@@ -190,7 +190,7 @@ Kiroman is a cross-platform game based on classic Pac-Man with a role reversal: 
 
 - **Maze_Generator**: The `generateMaze` module in the Game Core that produces a seeded Maze layout (Requirement 11).
 - **Ghost Pellet**: A collectible item, distinct from a Power Pellet, placed on an open tile of the Maze; consuming one activates Ghost Mode for Kiro.
-- **Ghost Mode**: A temporary state of Kiro in which Kiro passes through wall tiles, wraps across the outer Maze boundary, cannot be killed by PacMan Enemies, and cannot eat PacMan Enemies.
+- **Ghost Mode**: A temporary state of Kiro in which Kiro passes through wall tiles, wraps across the outer Maze boundary, cannot be killed by PacMan Enemies, cannot eat PacMan Enemies, and cannot collect Dots, Power Pellets, or Ghost Pellets. Kiro is intangible: walls, enemies, and collectibles all pass through it.
 - **Ghost Mode Timer**: The remaining Ghost Mode time in seconds, stored in the Kiro state and exposed in the GameSnapshot.
 - **Ghost Pellet Count**: The number of Ghost Pellets the Maze Generator places in a freshly generated Maze; the default is 2 (`GHOST_PELLET_COUNT`).
 - **Minimum Ghost Pellet Spacing**: The minimum Manhattan distance in tiles between any two Ghost Pellet positions in a freshly generated Maze; the default is 8 tiles (`GHOST_PELLET_MIN_SPACING`).
@@ -217,12 +217,12 @@ Kiroman is a cross-platform game based on classic Pac-Man with a role reversal: 
 4. WHEN `generateMaze` is called twice with the same seed and options, THE Maze_Generator SHALL produce identical Ghost Pellet positions.
 5. WHEN Kiro's tile overlaps a Ghost Pellet, THE Game Core SHALL remove the Ghost Pellet from the Maze, add 50 points to the Score, and activate Ghost Mode.
 6. WHEN Ghost Mode is activated, THE Game Core SHALL set the Ghost Mode Timer to `max(2.0, 7.0 - 0.5 × (L - 1))` seconds at Level L.
-7. WHEN Kiro collects a Ghost Pellet while Ghost Mode is active, THE Game Core SHALL reset the Ghost Mode Timer to its full duration for the current Level.
+7. WHILE Ghost Mode is active, WHEN Kiro's tile overlaps a Dot, Power Pellet, or Ghost Pellet, THE Game Core SHALL leave the tile, the Score, the Ghost Mode Timer, and the Frightened Mode state unchanged. (Revised: previously a second Ghost Pellet reset the timer.)
 8. WHILE Ghost Mode is active, THE Game Core SHALL allow Kiro to move into wall tiles, including tiles of the Ghost House border.
 9. WHILE Ghost Mode is active, WHEN Kiro moves past the outer Maze boundary in any direction, THE Game Core SHALL place Kiro on the opposite side of the Maze in the same row or column.
 10. WHILE Ghost Mode is active, WHEN Kiro's tile overlaps a PacMan Enemy that is in chase or scatter mode, THE Game Core SHALL leave Kiro's Lives unchanged.
 11. WHILE Ghost Mode is active, WHEN Kiro's tile overlaps a PacMan Enemy that is in Frightened Mode, THE Game Core SHALL leave the enemy state and the Score unchanged, even if a Power Pellet was also collected.
-12. WHILE Ghost Mode is active and a Power Pellet has been collected, THE Game Core SHALL continue to run the Frightened Mode timer and enemy frightened behavior.
+12. WHILE Ghost Mode is active and a Power Pellet was collected before Ghost Mode began, THE Game Core SHALL continue to run the Frightened Mode timer and enemy frightened behavior.
 13. WHEN the Ghost Mode Timer reaches 0 and Kiro occupies a non-wall tile, THE Game Core SHALL end Ghost Mode and continue normal movement.
 14. WHEN the Ghost Mode Timer reaches 0 and Kiro occupies a wall tile, THE Game Core SHALL move Kiro to the nearest non-wall tile by Manhattan distance, resolving ties in the order up, down, left, right, and end Ghost Mode.
 15. WHEN the Game Core resets entity positions after a death, starts a new Level, or resets the game, THE Game Core SHALL end Ghost Mode and set the Ghost Mode Timer to 0.

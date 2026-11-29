@@ -516,6 +516,7 @@ This section extends the implemented base game with ghost pellets. All changes a
 | Ghost mode state location | `KiroState.ghostModeTimer` (seconds, 0 = inactive) plus derived `ghostMode` boolean in snapshot | Ghost mode is a Kiro property, and a timer of 0 avoids a second source of truth. |
 | Duration | Reuse the function that computes frightened duration (`max(2.0, 7.0 - 0.5 × (L-1))`) via a shared helper `getPowerDuration(level)` exported from `FrightenedSystem` | Guarantees both durations stay equal if the formula changes. |
 | Enemy interaction | `CollisionSystem` skips enemy overlap handling entirely when `ghostModeActive` is true | Satisfies both "no death" and "no eat" with one guard, including when frightened mode is also active. |
+| Collectibles in ghost mode | `CollisionSystem` also skips the tile-under-Kiro check when `ghostModeActive` is true | Ghost-mode Kiro is intangible: dots and pellets pass through it like walls and enemies. A tile Kiro is still on when ghost mode ends is collected on the next tick. |
 | Wall passage | `MovementSystem` receives a `ghostMode` flag; `isPassable` returns true for any in-bounds tile except it still treats out-of-bounds as wrap | Keeps existing passability logic for normal play. |
 | Boundary wrap | In ghost mode, tile coordinates are wrapped with modulo on `MAZE_COLS` and `MAZE_ROWS` | Same behavior as tunnel wraparound, generalized to all edges. |
 | Push-out | Breadth-first search outward from Kiro's tile over the 4-neighborhood (with boundary wrap) to the nearest non-wall, non-ghost-house tile; ties resolved in order up, down, left, right | Deterministic and testable. |
@@ -961,9 +962,9 @@ Both Skins use the same slot list and frame counts with simpler art built from f
 
 ---
 
-### Property 28: Ghost mode duration equals frightened duration and resets on re-collection
+### Property 28: Ghost mode duration equals frightened duration; nothing is collected in ghost mode
 
-*For any* level L ≥ 1, activating Ghost Mode SHALL set the Ghost Mode Timer to `max(2.0, 7.0 - 0.5 × (L - 1))`, which equals the Frightened Mode duration for L. *For any* elapsed time within an active window, collecting another ghost pellet SHALL reset the timer to that same full duration.
+*For any* level L ≥ 1, activating Ghost Mode SHALL set the Ghost Mode Timer to `max(2.0, 7.0 - 0.5 × (L - 1))`, which equals the Frightened Mode duration for L. *For any* tile grid and any Kiro position, while Ghost Mode is active, the collision pass SHALL report no dot, power pellet, or ghost pellet collected and no score events, and the Ghost Mode Timer SHALL not be reset.
 
 **Validates: Requirements 12.6, 12.7**
 

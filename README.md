@@ -20,6 +20,10 @@ Open the URL Vite prints, usually http://localhost:5173.
 - Cycle themes (Halloween, Thanksgiving, Christmas): T.
 - Cycle maze size (small, medium, large): M. This starts a new game.
 
+### Ghost pellets
+
+Each maze has 2 ghost pellets. Eating one puts Kiro into ghost mode for as long as a power pellet lasts. In ghost mode Kiro is intangible: it moves through walls and across the maze edges, and evil Pac-Men and all dots and pellets pass through it. It can't die, eat enemies or collect anything until ghost mode ends. If ghost mode ends inside a wall, Kiro is pushed to the nearest open tile.
+
 ### Game speed
 
 Add `?speed=<multiplier>` to the URL to run the whole game faster or slower, for example `?speed=0.5` (half speed) or `?speed=1.5`. Movement, timers and animations all scale together. Values are clamped to 0.25–4; anything else uses 1. Combine it with the size: `?size=10x12&speed=0.75`.

@@ -344,7 +344,7 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - _Requirements: 12.8, 12.9, 12.13, 12.14_
 
   - [ ]* 17.3 Write property test for ghost mode duration (Property 28)
-    - **Property 28: Ghost mode duration equals frightened duration and resets on re-collection**
+    - **Property 28: Ghost mode duration equals frightened duration; nothing is collected in ghost mode**
     - **Validates: Requirements 12.6, 12.7**
 
   - [ ]* 17.4 Write property test for wall movement (Property 31)

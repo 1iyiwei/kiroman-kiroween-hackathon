@@ -86,8 +86,9 @@ export interface CollisionInputs {
   currentComboIndex: number;
 
   /**
-   * True while Kiro is in Ghost Mode. Enemy overlap is ignored entirely
-   * (no death, no eat). Defaults to false. Requirements: 12.10, 12.11
+   * True while Kiro is in Ghost Mode. Kiro interacts with nothing: enemy
+   * overlap is ignored (no death, no eat) and no dot, power pellet or ghost
+   * pellet is collected. Defaults to false. Requirements: 12.10, 12.11
    */
   ghostModeActive?: boolean;
 }
@@ -157,8 +158,10 @@ export function checkCollisions(inputs: CollisionInputs): CollisionResult {
   // 2. Tile under Kiro
   // -------------------------------------------------------------------------
 
+  // In Ghost Mode Kiro is intangible: dots and pellets pass through it like
+  // walls and enemies do, so nothing is collected.
   const tileRow = tiles[kiro.tileY];
-  const tile: TileState | undefined = tileRow?.[kiro.tileX];
+  const tile: TileState | undefined = ghostModeActive ? undefined : tileRow?.[kiro.tileX];
 
   if (tile === 'dot') {
     dotCollected = true;
