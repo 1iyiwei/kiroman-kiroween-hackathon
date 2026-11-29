@@ -21,9 +21,53 @@ import { HUD } from './HUD.js';
 import { InputAdapter } from './InputAdapter.js';
 import { baseFontCssPx, computeBackingSize, computeFitSize } from './canvasSizing.js';
 import type { TextScale } from './canvasSizing.js';
+import { Capacitor } from '@capacitor/core';
+import { App } from '@capacitor/app';
+import { fillMazeSize, parseRotation, quantizeRotation, userFrame } from './deviceRotation.js';
+import type { Rotation } from './deviceRotation.js';
+
+const params = new URLSearchParams(window.location.search);
+
+/** True inside the Android app (Capacitor native shell). */
+const isNative = Capacitor.isNativePlatform();
+
+/**
+ * Device mode (Requirement 20): the maze fills the screen and stays fixed to
+ * it, the HUD is a translucent row over the outer wall, characters and UI
+ * turn upright with the device, and a tap pauses. Always on in the app;
+ * `?device=1` turns it on in a browser for testing (with `?rot=` to simulate
+ * a rotation).
+ */
+const deviceMode = isNative || params.get('device') === '1';
+
+if (deviceMode) {
+  // Draw edge to edge and keep the game inside the safe area (camera
+  // cutout, system bars) via body padding; see index.html.
+  document.body.classList.add('device-mode');
+  const vp = document.querySelector('meta[name="viewport"]');
+  if (vp && !/viewport-fit/.test(vp.getAttribute('content') ?? '')) {
+    vp.setAttribute('content', `${vp.getAttribute('content')}, viewport-fit=cover`);
+  }
+}
+
+/** The area the game may use: the window minus body padding (the safe-area insets in device mode). */
+function availableViewport(): { w: number; h: number } {
+  const cs = getComputedStyle(document.body);
+  const px = (v: string) => parseFloat(v) || 0;
+  return {
+    w: Math.max(1, window.innerWidth - px(cs.paddingLeft) - px(cs.paddingRight)),
+    h: Math.max(1, window.innerHeight - px(cs.paddingTop) - px(cs.paddingBottom)),
+  };
+}
+
+/** Device rotation in degrees clockwise from natural (always 0 outside device mode). */
+let rotation: Rotation = deviceMode ? (parseRotation(params.get('rot')) ?? 0) : 0;
 
 /** Height in pixels reserved below/above the maze for the HUD. */
 export const HUD_HEIGHT = 32;
+
+/** Space reserved for the HUD strip: none in device mode, where it overlays the outer wall. */
+const hudHeight = deviceMode ? 0 : HUD_HEIGHT;
 
 /** Maximum dt per frame in ms, preventing a spiral of death after tab stalls. */
 export const MAX_DT_MS = 100;
@@ -76,16 +120,26 @@ export function chooseInitialMazeSize(
   return narrow ? 'small' : 'large';
 }
 
-let mazeSize: MazeSize = chooseInitialMazeSize(
-  window.location.search,
-  window.innerWidth,
-  window.innerHeight,
-);
+/**
+ * Screen-filling maze (Requirement 20.3): on by default in device mode and
+ * with `?size=fill` on the web. Recomputed from the viewport whenever a new
+ * game is on the start screen.
+ */
+let fillMode = params.get('size') === 'fill' || (deviceMode && !params.has('size'));
+
+function fillSize(): MazeSize {
+  const v = availableViewport();
+  return fillMazeSize(v.w, v.h - hudHeight * 1.25);
+}
+
+let mazeSize: MazeSize = fillMode
+  ? fillSize()
+  : chooseInitialMazeSize(window.location.search, window.innerWidth, window.innerHeight);
 
 /** Logical canvas size (maze + HUD) for the active maze size. */
 function logicalSize(): { width: number; height: number } {
   const { cols, rows } = resolveMazeSize(mazeSize);
-  return { width: cols * TILE_SIZE, height: rows * TILE_SIZE + HUD_HEIGHT };
+  return { width: cols * TILE_SIZE, height: rows * TILE_SIZE + hudHeight };
 }
 
 // ---------------------------------------------------------------------------
@@ -102,7 +156,8 @@ const ctx = canvas.getContext('2d')!;
  */
 function applyCanvasSize(): void {
   const { width, height } = logicalSize();
-  const css = computeFitSize(window.innerWidth, window.innerHeight, width, height);
+  const v = availableViewport();
+  const css = computeFitSize(v.w, v.h, width, height);
   canvas.style.width = `${css.width}px`;
   canvas.style.height = `${css.height}px`;
   const backing = computeBackingSize(css.width, css.height, window.devicePixelRatio);
@@ -230,11 +285,16 @@ async function main(): Promise<void> {
     fontCssPx: baseFontCssPx(window.innerWidth, window.innerHeight),
   });
 
-  const renderer = new Renderer(ctx, currentAssets, HUD_HEIGHT);
+  const renderer = new Renderer(ctx, currentAssets, hudHeight);
   renderer.setTextScale(textScale);
+  renderer.setTouchHints(deviceMode);
+  renderer.setViewRotation(rotation);
   const hud = new HUD(ctx, {
     width: logicalSize().width,
-    height: HUD_HEIGHT,
+    // Device mode: one translucent row, one tile tall, over the outer wall.
+    height: deviceMode ? TILE_SIZE : HUD_HEIGHT,
+    rows: deviceMode ? 1 : 2,
+    background: deviceMode ? 'rgba(0, 0, 0, 0.55)' : '#000',
     textScale,
     themeName: (id) => { const t = themeRegistry.getActive(); return t.id === id ? t.displayName : id; },
     kiroSprite: () => currentAssets.get(themeRegistry.getActive().assets.kiroSpriteSheet) ?? null,
@@ -275,7 +335,7 @@ async function main(): Promise<void> {
 
   // Audio: synthesized SFX and theme music. Browsers only allow audio after a
   // user gesture, so the context is created on the first key, click or touch.
-  // S toggles all sound (also the Sound button), B toggles music only.
+  // N toggles all sound (also the Sound button), B toggles music only.
   const storage = (() => {
     try {
       return window.localStorage;
@@ -287,7 +347,7 @@ async function main(): Promise<void> {
   const updateSoundButton = () => {
     if (!soundBtn) return;
     soundBtn.textContent = audio.isSoundOn ? 'Sound: On' : 'Sound: Off';
-    soundBtn.title = `Sound on/off (S) — music ${audio.isMusicOn ? 'on' : 'off'} (B)`;
+    soundBtn.title = `Sound on/off (N) — music ${audio.isMusicOn ? 'on' : 'off'} (B)`;
   };
   updateSoundButton();
   for (const type of ['keydown', 'pointerdown', 'touchstart'] as const) {
@@ -312,7 +372,8 @@ async function main(): Promise<void> {
       togglePause();
       return;
     }
-    if (e.key === 's' || e.key === 'S') {
+    // N, not S: S moves Kiro down (WASD).
+    if (e.key === 'n' || e.key === 'N') {
       audio.toggleSound();
       updateSoundButton();
       return;
@@ -327,6 +388,7 @@ async function main(): Promise<void> {
       // A custom size cycles to the first preset.
       const idx = typeof mazeSize === 'string' ? SIZE_ORDER.indexOf(mazeSize) : -1;
       mazeSize = SIZE_ORDER[(idx + 1) % SIZE_ORDER.length];
+      fillMode = false;
       core.setMazeSize(mazeSize);
       hud.setWidth(logicalSize().width);
       applyCanvasSize();
@@ -344,10 +406,76 @@ async function main(): Promise<void> {
   const input = new InputAdapter(core, {
     touchTarget: canvas,
     getStatus: () => latest?.status ?? 'start',
+    // Device mode: tap starts/restarts, or pauses during play (Req 20.9).
+    onTap: deviceMode
+      ? () => {
+          const st = latest?.status ?? 'start';
+          if (st === 'start' || st === 'game-over') input.sendDirection('left');
+          else if (st !== 'paused') core.pause();
+        }
+      : undefined,
   });
   input.attach();
 
+  // ---------------------------------------------------------------------
+  // Device mode: pause menu, rotation, back button, background pause
+  // ---------------------------------------------------------------------
+
+  const menu = document.getElementById('pause-menu') as HTMLDivElement | null;
+  const menuSound = document.getElementById('menu-sound') as HTMLButtonElement | null;
+  const menuMusic = document.getElementById('menu-music') as HTMLButtonElement | null;
+  const updateMenuLabels = () => {
+    if (menuSound) menuSound.textContent = audio.isSoundOn ? 'Sound: On' : 'Sound: Off';
+    if (menuMusic) menuMusic.textContent = audio.isMusicOn ? 'Music: On' : 'Music: Off';
+  };
+  if (deviceMode) {
+    document.body.classList.add('device-mode');
+    updateMenuLabels();
+    const on = (id: string, fn: () => void) =>
+      document.getElementById(id)?.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        fn();
+        updateMenuLabels();
+        (ev.currentTarget as HTMLElement).blur();
+      });
+    on('menu-resume', () => core.resume());
+    on('menu-theme', () => nextTheme());
+    on('menu-sound', () => { audio.toggleSound(); updateSoundButton(); });
+    on('menu-music', () => { audio.toggleMusic(); updateSoundButton(); });
+  }
+  const placeMenu = () => {
+    if (menu) menu.style.transform = `translate(-50%, -50%) rotate(${-rotation}deg)`;
+  };
+  placeMenu();
+
+  // The Android shell reports the sensor angle (degrees, -1 when flat); the
+  // web layer quantizes it with hysteresis. Requirement 20.4.
+  window.addEventListener('kiroman-device-rotation', (ev) => {
+    if (!deviceMode) return;
+    const next = quantizeRotation(Number((ev as CustomEvent).detail), rotation);
+    if (next === rotation) return;
+    rotation = next;
+    renderer.setViewRotation(rotation);
+    placeMenu();
+  });
+
+  if (isNative) {
+    // Back: pause during play; otherwise leave the app (Req 20.10).
+    void App.addListener('backButton', () => {
+      const st = latest?.status;
+      if (st === 'playing' || st === 'dying' || st === 'level-transition') core.pause();
+      else void App.exitApp();
+    });
+    // Background: pause and silence; stay paused on return (Req 20.11).
+    void App.addListener('appStateChange', ({ isActive }) => {
+      if (!isActive) core.pause();
+      audio.setSuspended(!isActive);
+    });
+  }
+
   let lastTime: number | null = null;
+  let frameCount = 0;
+  let lastViewport = availableViewport();
 
   function loop(timestamp: number): void {
     const dt = lastTime === null ? 0 : Math.min(timestamp - lastTime, MAX_DT_MS);
@@ -366,6 +494,30 @@ async function main(): Promise<void> {
     }
     latest = snapshot;
     audio.update(snapshot, themeRegistry.getActive().id, events);
+
+    // A new game on the start screen picks up the current screen size.
+    if (fillMode && snapshot.status === 'start') {
+      const want = resolveMazeSize(fillSize());
+      const have = core.getMazeDimensions();
+      if (want.cols !== have.cols || want.rows !== have.rows) {
+        mazeSize = want;
+        core.setMazeSize(want);
+        hud.setWidth(logicalSize().width);
+        applyCanvasSize();
+        snapshot = core.tick(0);
+        latest = snapshot;
+      }
+    }
+    if (menu) menu.hidden = !(deviceMode && snapshot.status === 'paused');
+    // Safe-area insets can arrive after startup (Capacitor injects them), and
+    // don't fire a resize event, so re-check them a few times a second.
+    if (deviceMode && ++frameCount % 15 === 0) {
+      const v = availableViewport();
+      if (v.w !== lastViewport.w || v.h !== lastViewport.h) {
+        lastViewport = v;
+        applyCanvasSize();
+      }
+    }
     if (pauseBtn) {
       const paused = snapshot.status === 'paused';
       pauseBtn.textContent = paused ? 'Resume' : 'Pause';
@@ -373,7 +525,15 @@ async function main(): Promise<void> {
     }
     const activeTheme = themeRegistry.getActive();
     renderer.draw(snapshot, activeTheme);
+    // The HUD runs along the viewer's top edge (Req 20.7); at rotation 0
+    // this is the usual strip at the top of the canvas.
+    const L = logicalSize();
+    const f = userFrame(rotation, L.width, L.height);
+    ctx.save();
+    ctx.transform(f.a, f.b, f.c, f.d, f.e, f.f);
+    hud.setWidth(f.width);
     hud.update(snapshot.hud, snapshot.pendingEvents);
+    ctx.restore();
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);

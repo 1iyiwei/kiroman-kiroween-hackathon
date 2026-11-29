@@ -583,6 +583,39 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
   - [x] 37.3 Tests for the animation cycle, eaten enemies, and pause (`core/entities/PacManEnemy.test.ts`)
     - _Requirements: 19.2, 19.3, 19.4_
 
+- [x] 38. Rotation and screen-fill helpers
+  - [x] 38.1 Implement `web/deviceRotation.ts` (`quantizeRotation`, `perceivedDirection`, `spriteAngle`, `userFrame`, `fillMazeSize`)
+    - _Requirements: 20.3, 20.4, 20.5, 20.6_
+  - [x] 38.2 Unit tests for the helpers
+    - _Requirements: 20.3, 20.4, 20.5, 20.6_
+- [x] 39. Upright rendering
+  - [x] 39.1 Renderer: view rotation for characters, pellets, eyes and overlay text; touch hints
+    - _Requirements: 20.5, 20.6, 20.7_
+  - [x] 39.2 HUD: single-row translucent mode, drawn in the viewer frame
+    - _Requirements: 20.7_
+- [x] 40. Device-mode web UI
+  - [x] 40.1 `?device=1`, `?rot=`, `?size=fill`; screen-filling maze; tap to start/pause; rotated pause menu; sound key N
+    - _Requirements: 20.3, 20.8, 20.9, 20.13, 20.15_
+  - [x] 40.2 Back button, background pause, audio suspend (`@capacitor/app`)
+    - _Requirements: 20.10, 20.11_
+- [x] 41. Capacitor Android project
+  - [x] 41.1 Add Capacitor 8, `capacitor.config.ts`, `android/` project, npm scripts
+    - _Requirements: 20.1_
+  - [x] 41.2 `MainActivity`: orientation sensor bridge, immersive full screen, keep screen on; manifest orientation lock
+    - _Requirements: 20.2, 20.4, 20.12_
+  - [x] 41.3 App icon from the Kiro ghost
+    - _Requirements: 20.14_
+- [x] 42. Verify device mode in headless Chrome at all four rotations
+  - _Requirements: 20.5, 20.7, 20.9_
+- [x] 43. Document the Android build in README and `android/README.md`; update the submission notes
+  - _Requirements: 20.1_
+
+- [ ] 44. Build the debug APK and test on a phone (needs JDK 21 / Android Studio)
+  - Check: rotation keeps the game running and turns characters, HUD and menu upright; swipes; tap to pause; Back; background pause; audio; cutout spacing
+  - _Requirements: 20.1, 20.2, 20.4, 20.5, 20.7, 20.9, 20.10, 20.11, 20.12_
+- [ ] 45. Publish to Google Play (release signing, store listing)
+  - _Requirements: 20.1_
+
 ## Notes
 
 - Tasks 15–22 extend the already implemented base game; they edit existing modules and add no new top-level modules
@@ -654,7 +687,14 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     { "id": 49, "tasks": ["33.2", "34.2"] },
     { "id": 50, "tasks": ["35.1"] },
     { "id": 51, "tasks": ["35.2", "35.3"] },
-    { "id": 52, "tasks": ["36"] }
+    { "id": 52, "tasks": ["36"] },
+    { "id": 53, "tasks": ["38.1", "41.1"] },
+    { "id": 54, "tasks": ["38.2", "39.1", "39.2", "41.2", "41.3"] },
+    { "id": 55, "tasks": ["40.1"] },
+    { "id": 56, "tasks": ["40.2", "42"] },
+    { "id": 57, "tasks": ["43"] },
+    { "id": 58, "tasks": ["44"] },
+    { "id": 59, "tasks": ["45"] }
   ]
 }
 ```

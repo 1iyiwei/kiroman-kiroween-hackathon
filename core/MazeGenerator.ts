@@ -240,7 +240,14 @@ function carveLatticeLeft(
  * through) and links the centre column to its mirror image on a few rows so
  * the two halves connect. Applied to the left half before mirroring.
  */
-function openRingAndCrossings(grid: Grid, rows: number, cols: number, anchors: Anchors): void {
+function openRingAndCrossings(
+  grid: Grid,
+  rows: number,
+  cols: number,
+  anchors: Anchors,
+  rand: () => number,
+  complexity: number,
+): void {
   const leftMax = Math.floor(cols / 2) - 1;
   const { x: bx, y: by, width: bw, height: bh } = anchors.ghostHouseBounds;
   const setEmpty = (x: number, y: number) => {
@@ -255,8 +262,25 @@ function openRingAndCrossings(grid: Grid, rows: number, cols: number, anchors: A
 
   // Centre crossings: open the centre column on the first and last cell rows
   // and on Kiro's row (the mirror copies it, making a two-tile opening).
+  // Other cell rows outside the Ghost House area get a crossing with
+  // probability 0.2 + 0.3 × (1 − complexity), and one is forced whenever
+  // the last crossing is 6 rows back, so the middle never has a solid wall
+  // slab taller than 5 tiles (visible on tall phone mazes).
   const lastCellRow = rows - 2 - ((rows - 2) % 2 === 0 ? 1 : 0);
-  for (const y of [1, lastCellRow, anchors.kiroStart.y]) {
+  const pCross = 0.2 + 0.3 * (1 - Math.max(0, Math.min(1, complexity)));
+  const crossRows = new Set([1, lastCellRow, anchors.kiroStart.y]);
+  let lastCross = 1;
+  for (let y = 3; y < lastCellRow; y += 2) {
+    if (y >= by - 1 && y <= by + bh) {
+      lastCross = by + bh; // the ring row below the house is open
+      continue;
+    }
+    if (crossRows.has(y) || rand() < pCross || y - lastCross >= 6) {
+      crossRows.add(y);
+      lastCross = y;
+    }
+  }
+  for (const y of crossRows) {
     for (let x = leftMax; x >= 1; x--) {
       if (grid[y][x] === 'empty' && x !== leftMax) break;
       setEmpty(x, y);
@@ -660,7 +684,7 @@ export function generateMaze(options: MazeGeneratorOptions): MazeLayout {
     // 1. Carve the left half as a looping lattice maze, then open the ring
     //    around the Ghost House and the centre crossings.
     carveLatticeLeft(grid, rows, cols, complexity, rand, anchors);
-    openRingAndCrossings(grid, rows, cols, anchors);
+    openRingAndCrossings(grid, rows, cols, anchors, rand, complexity);
 
     // 2. Mirror to right half.
     mirrorLeftToRight(grid, rows, cols);

@@ -26,12 +26,18 @@ A holiday-themed, role-reversed take on Pac-Man, featuring the Kiro ghost as the
 
 ### How we built it
 
-We built Kiroman spec-first in Kiro IDE. We started with a Kiro spec: a requirements document with acceptance criteria, a design document with the architecture and 40+ correctness properties, and a task list. Kiro then worked through the tasks, running independent ones in parallel with sub-agents. Each later feature (ghost pellets, theme skins, maze sizes, pause, audio, animation) was first added to the spec as a new requirement and task group, then implemented. The spec now has 19 requirements.
+We built Kiroman spec-first in Kiro IDE. We started with a Kiro spec: a requirements document with acceptance criteria, a design document with the architecture and 40+ correctness properties, and a task list. Kiro then worked through the tasks, running independent ones in parallel with sub-agents. Each later feature (ghost pellets, theme skins, maze sizes, pause, audio, animation, the Android app) was first added to the spec as a new requirement and task group, then implemented. The spec now has 20 requirements.
 
 The architecture is split for the "Skeleton Crew" category:
 
 - **`core/`**: the whole game in platform-agnostic TypeScript with zero browser or Android imports. It covers the maze generator, movement, the four enemy personalities, collisions, scoring, frightened and ghost modes, levels, pause, and the theme registry. It exposes one small API: `sendInput`, `tick(dt)` returning a serializable snapshot, `reset`, `pause`, `resume` and `setTheme`.
 - **`web/`**: a thin layer that draws the snapshot on an HTML5 Canvas, handles keyboard and swipe input, and plays audio. It is built with Vite and hosted on Render.
+- **`android/`**: a Capacitor 8 app (Android 7.0 and later) that runs the same web layer and core in the Android WebView. A small native activity adds what a phone game needs:
+  - the screen is locked, so the maze always fills and sticks to the screen;
+  - the orientation sensor tells the game how the phone is turned, so Kiro, the enemies, the HUD and the pause menu turn to stay upright;
+  - the app runs full screen with the screen kept on.
+
+  The core needed no changes.
 
 Everything visual and audible is generated, with no image or audio downloads:
 
@@ -40,7 +46,7 @@ Everything visual and audible is generated, with no image or audio downloads:
 - **Walls:** drawn as glowing neon outlines in each theme's color.
 - **Music and sound effects:** synthesized live with the Web Audio API (theremin and organ for Halloween, plucked strings for Thanksgiving, bells and sleigh bells for Christmas).
 
-Vitest covers the core and web logic with 175 tests.
+Vitest covers the core and web logic with 185 tests.
 
 ### Challenges we ran into
 
@@ -49,6 +55,11 @@ Vitest covers the core and web logic with 175 tests.
 - **Designing ghost mode.** Our first version let ghost-mode Kiro still eat pellets while passing through walls and enemies. That felt inconsistent, so the final rule makes Kiro fully intangible until the mode ends.
 - **Crisp, readable graphics at any size.** The first build was blurry on high-DPI screens, and text crowded small mazes. We now render at the device pixel ratio and size HUD text from the window rather than the maze.
 - **Audio without audio files.** Browsers block sound until the player interacts, music has to pause and resume in place, and fast game speeds simulate several steps per frame (events from every step must reach the sound engine). We checked levels and errors by rendering every theme's music and effects offline in headless Chrome.
+- **Rotation on a phone.** We wanted the maze to fill the phone screen and stay put when the phone turns, with only the characters and controls turning upright. That meant locking the Android screen, reading the orientation sensor natively, and drawing every sprite, the HUD and the menu in the viewer's frame. Swipes keep working unchanged because the maze never moves relative to the screen.
+- **Phone-shaped mazes exposed generator gaps.** Tall 20×43 mazes showed solid wall slabs down the middle and a double bottom wall, which the web sizes had hidden. We added random centre crossings with a guaranteed maximum gap, and use odd row counts.
+- **Camera cutouts.** Apps targeting Android 15+ always draw edge to edge, so the game reads the safe-area insets that Capacitor and the WebView provide and fits the maze inside them.
+- **Toolchain versions.** The newest Android Studio bundles Java 25, but the Gradle version Capacitor 8 uses runs on Java 24 at most, so the first build failed with an unsupported class file error. Building with JDK 21 fixed it.
+- **Flaky tests from random mazes.** Some tests depended on whichever maze was generated at the time. We pinned the clock in those tests so each run uses the same maze.
 - **Deployment.** The dev server only listens on localhost and newer Vite blocks unknown hostnames, so Render's port scan failed until we added a production `start` command bound to `0.0.0.0:$PORT` with Render hostnames allowed.
 
 ### Accomplishments that we're proud of
@@ -58,7 +69,8 @@ Vitest covers the core and web logic with 175 tests.
 - **Generated assets, tiny download:** the full game, with 42 SVG sprites and all music, ships as about 20 KB of gzipped JavaScript plus small SVGs. There are no audio files.
 - **New mechanics on a classic:** ghost pellets and ghost mode, plus a role reversal where the hunters are hungry Pac-Men.
 - **Fits any screen:** maze size presets or any custom size, an adjustable game speed, and swipe controls.
-- **The spec stayed the source of truth:** it grew from the initial plan to 19 requirements as the game evolved, with 175 automated tests.
+- **Rotation that never disrupts play:** on Android the maze fills the screen and stays fixed while Kiro, the enemies, the HUD and the menu turn upright, so turning the phone never resets or shrinks the game.
+- **The spec stayed the source of truth:** it grew from the initial plan to 20 requirements as the game evolved, with 185 automated tests.
 
 ### What we learned
 
@@ -66,18 +78,19 @@ Vitest covers the core and web logic with 175 tests.
 - Automated tests check what you thought to assert. Looking at the actual output, through screenshots and rendered sprites, caught problems the tests could not.
 - A small platform-agnostic API (input in, snapshot and events out) makes the frontend easy to replace. Sound effects, animation and pause all plugged in without touching rendering code.
 - Procedural assets (SVG generated from code, synthesized music) are quick to iterate on and avoid licensing questions.
+- A web game can become a phone app with little new code when the core is platform-agnostic. The work is in the phone-specific experience: orientation, safe areas, the back button and app lifecycle.
 
 ### What's next for Kiroman
 
 - Smarter enemies: review and tune the chase, ambush and flanking behaviors and the difficulty curve across levels.
-- An Android app built on the same core.
+- Test the Android app on more devices and publish it on Google Play.
 - An iOS version of the game.
 - Property-based tests (fast-check) for the correctness properties defined in the spec.
 - More holiday themes, such as Lunar New Year and Valentine's Day.
 
 \* Built with
 
-Kiro IDE (specs, spec task execution with sub-agents), TypeScript, HTML5 Canvas 2D, Web Audio API, SVG, Vite, Vitest, Python (sprite generator), Node.js, Render (hosting), GitHub
+Kiro IDE (specs + spec task execution with sub-agents), TypeScript, HTML5 Canvas 2D, Web Audio API, SVG, Vite, Vitest, Python (sprite and icon generators), Node.js, Capacitor 8, Android (Java), Render (hosting), GitHub
 
 \* "Try it out" links
 
@@ -85,7 +98,7 @@ https://kiroman-kiroween-hackathon.onrender.com/
 
 \* Demo video URL
 
-https://youtu.be/IvwlaAsHzhc
+https://youtu.be/Cl4zNv1ulJA
 
 \* Sponsor / Special Prizes
 
@@ -110,9 +123,9 @@ Your project must use Kiro. Name each product you used and what it does in your 
 
 The entire project was built via Kiro IDE.
 
-- **Specs:** the whole game is defined in a Kiro spec (`.kiro/specs/kiroman-game/`). It has a requirements document (19 requirements with acceptance criteria), a design document (architecture, interfaces and 40+ correctness properties) and a task list with a dependency graph. Every feature added after the first version was added to the spec first.
+- **Specs:** the whole game is defined in a Kiro spec (`.kiro/specs/kiroman-game/`). It has a requirements document (20 requirements with acceptance criteria), a design document (architecture, interfaces and 40+ correctness properties) and a task list with a dependency graph. Every feature added after the first version was added to the spec first.
 - **Spec task execution and sub-agents:** Kiro executed the task list and ran independent tasks in parallel with sub-agents (for example the renderer, HUD and input adapter at the same time, and the three theme skins at the same time).
-- **Agent chat in Kiro IDE:** used for iterative changes driven by play-testing feedback. Examples are ghost-mode rules, maze sizes, pause, audio, animation and the Render deployment.
+- **Agent chat in Kiro IDE:** used for iterative changes driven by play-testing feedback. Examples are ghost-mode rules, maze sizes, pause, audio, animation, the Render deployment and the Android app.
 - **Correctness properties (PBT):** the design defines the properties for property-based testing, and fast-check is set up in the project. Turning those properties into property tests is planned.
 
 \* Disclose any pre-existing code or work you used (beyond standard frameworks, libraries, and starter templates)

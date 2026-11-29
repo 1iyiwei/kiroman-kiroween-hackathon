@@ -12,13 +12,23 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "android:sync": "npm run build && cap sync android",
+    "android:open": "cap open android",
+    "android:build": "npm run android:sync && cd android && ./gradlew assembleDebug",
+    "android:run": "npm run android:sync && cap run android"
   },
   "devDependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/cli": "^8.6.3",
+    "@vitest/ui": "^1.6.0",
+    "fast-check": "^3.19.0",
     "typescript": "^5.4.5",
     "vite": "^5.2.0",
-    "vitest": "^1.6.0",
-    "@vitest/ui": "^1.6.0",
-    "fast-check": "^3.19.0"
+    "vitest": "^1.6.0"
+  },
+  "dependencies": {
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3"
   }
 }

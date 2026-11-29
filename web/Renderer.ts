@@ -25,6 +25,8 @@ import { cssPxToUnits, fitFontSize } from './canvasSizing.js';
 import type { TextScale } from './canvasSizing.js';
 
 import { drawWalls } from './WallRenderer';
+import { perceivedDirection, spriteAngle, userFrame } from './deviceRotation.js';
+import type { Rotation } from './deviceRotation.js';
 
 /** Loaded images keyed by asset path. Missing assets are simply absent. */
 export type RendererAssets = ReadonlyMap<string, HTMLImageElement>;
@@ -102,6 +104,45 @@ export class Renderer {
     ctx.imageSmoothingQuality = 'high';
   }
 
+  /**
+   * Device rotation (Requirement 20.5): the maze stays fixed to the screen,
+   * while characters, pellet sprites and overlay text are turned upright.
+   */
+  private viewRotation: Rotation = 0;
+  /** Touch wording for overlay hints instead of keyboard keys. */
+  private touchHints = false;
+
+  setViewRotation(rot: Rotation): void {
+    this.viewRotation = rot;
+  }
+
+  setTouchHints(on: boolean): void {
+    this.touchHints = on;
+  }
+
+  /**
+   * Draws frame `frame` of `img` centred at (cx, cy), `size` units square,
+   * upright for the viewer. `face` applies a facing transform first
+   * ('mirror' flips horizontally; a number rotates by that many radians).
+   */
+  private drawUpright(
+    img: HTMLImageElement,
+    frame: number,
+    cx: number,
+    cy: number,
+    size: number,
+    face: 'mirror' | number = 0,
+  ): void {
+    const { ctx } = this;
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (this.viewRotation !== 0) ctx.rotate(spriteAngle(this.viewRotation));
+    if (face === 'mirror') ctx.scale(-1, 1);
+    else if (face !== 0) ctx.rotate(face);
+    this.drawFrame(img, frame, -size / 2, -size / 2, size, size);
+    ctx.restore();
+  }
+
   /** Replaces the loaded image set (e.g. after a theme change). */
   setAssets(assets: RendererAssets): void {
     this.assets = assets;
@@ -163,7 +204,7 @@ export class Renderer {
         const px = x * TILE_SIZE;
         const py = this.oy + y * TILE_SIZE;
         if (sprite) {
-          this.drawFrame(sprite, 0, px, py, TILE_SIZE, TILE_SIZE);
+          this.drawUpright(sprite, 0, px + TILE_SIZE / 2, py + TILE_SIZE / 2, TILE_SIZE);
         } else {
           this.ctx.fillStyle = '#ffd';
           this.ctx.beginPath();
@@ -184,7 +225,7 @@ export class Renderer {
         const px = x * TILE_SIZE;
         const py = this.oy + y * TILE_SIZE;
         if (sprite) {
-          this.drawFrame(sprite, 0, px, py, TILE_SIZE, TILE_SIZE);
+          this.drawUpright(sprite, 0, px + TILE_SIZE / 2, py + TILE_SIZE / 2, TILE_SIZE);
           return;
         }
         // Ghost silhouette: dome head, straight sides, scalloped hem.
@@ -217,8 +258,12 @@ export class Renderer {
       const x = e.pixelX;
       const y = this.oy + e.pixelY;
 
+      const cx = x + TILE_SIZE / 2;
+      const cy = y + TILE_SIZE / 2;
+      const seen = perceivedDirection(e.direction, this.viewRotation);
+
       if (e.mode === 'eaten') {
-        this.drawEyes(x, y, e.direction);
+        this.drawEyes(cx, cy, seen);
         continue;
       }
 
@@ -228,7 +273,7 @@ export class Renderer {
         if (choice.kind !== 'placeholder') {
           const img = this.assets.get(choice.path);
           if (img) {
-            this.drawFrame(img, choice.kind === 'sheet' ? e.animFrame : 0, x, y, TILE_SIZE, TILE_SIZE);
+            this.drawUpright(img, choice.kind === 'sheet' ? e.animFrame : 0, cx, cy, TILE_SIZE);
             continue;
           }
         }
@@ -236,15 +281,10 @@ export class Renderer {
         const sheet = this.assets.get(theme.assets.enemySpriteSheets.normal[e.id]);
         if (sheet) {
           // Pac-Man enemies are drawn facing right; turn them to face their
-          // direction of travel (mirror for left so they are not upside down).
-          const ctx = this.ctx;
-          const size = TILE_SIZE * CHARACTER_SCALE;
-          ctx.save();
-          ctx.translate(x + TILE_SIZE / 2, y + TILE_SIZE / 2);
-          if (e.direction === 'left') ctx.scale(-1, 1);
-          else ctx.rotate(ROTATION[e.direction]);
-          this.drawFrame(sheet, e.animFrame, -size / 2, -size / 2, size, size);
-          ctx.restore();
+          // direction of travel as the viewer sees it (mirror for left so
+          // they are never upside down).
+          const face = seen === 'left' ? 'mirror' : ROTATION[seen];
+          this.drawUpright(sheet, e.animFrame, cx, cy, TILE_SIZE * CHARACTER_SCALE, face);
           continue;
         }
       }
@@ -258,21 +298,30 @@ export class Renderer {
     }
   }
 
-  /** Floating eyes shown for Eaten-state enemies (Req 4.3). */
-  private drawEyes(x: number, y: number, dir: Direction): void {
+  /**
+   * Floating eyes shown for Eaten-state enemies (Req 4.3), centred at
+   * (cx, cy), upright for the viewer, looking toward `seen` (the travel
+   * direction as the viewer sees it).
+   */
+  private drawEyes(cx: number, cy: number, seen: Direction): void {
     const { ctx } = this;
-    const dx = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
-    const dy = dir === 'up' ? -1 : dir === 'down' ? 1 : 0;
-    for (const ex of [TILE_SIZE * 0.3, TILE_SIZE * 0.7]) {
+    const dx = seen === 'left' ? -1 : seen === 'right' ? 1 : 0;
+    const dy = seen === 'up' ? -1 : seen === 'down' ? 1 : 0;
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (this.viewRotation !== 0) ctx.rotate(spriteAngle(this.viewRotation));
+    for (const ex of [-TILE_SIZE * 0.2, TILE_SIZE * 0.2]) {
+      const ey = -TILE_SIZE * 0.05;
       ctx.fillStyle = '#fff';
       ctx.beginPath();
-      ctx.ellipse(x + ex, y + TILE_SIZE * 0.45, 3, 4, 0, 0, Math.PI * 2);
+      ctx.ellipse(ex, ey, 3, 4, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#22f';
       ctx.beginPath();
-      ctx.arc(x + ex + dx, y + TILE_SIZE * 0.45 + dy * 2, 1.5, 0, Math.PI * 2);
+      ctx.arc(ex + dx, ey + dy * 2, 1.5, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.restore();
   }
 
   private drawKiro(snapshot: GameSnapshot, theme: Theme): void {
@@ -285,9 +334,11 @@ export class Renderer {
     ctx.save();
     if (k.ghostMode) ctx.globalAlpha = GHOST_MODE_ALPHA;
     ctx.translate(x + TILE_SIZE / 2, y + TILE_SIZE / 2);
-    // Kiro is a ghost: it is never rotated (that would turn it sideways or
-    // upside down). It faces right by default and is mirrored when moving left.
-    if (k.direction === 'left') ctx.scale(-1, 1);
+    // Kiro is a ghost: it is only turned to stay upright for the viewer,
+    // never toward its direction (that would turn it sideways or upside
+    // down). It faces right and is mirrored when moving toward the viewer's left.
+    if (this.viewRotation !== 0) ctx.rotate(spriteAngle(this.viewRotation));
+    if (perceivedDirection(k.direction, this.viewRotation) === 'left') ctx.scale(-1, 1);
     if (sheet) {
       const size = TILE_SIZE * CHARACTER_SCALE;
       this.drawFrame(sheet, k.animFrame, -size / 2, -size / 2, size, size);
@@ -309,23 +360,37 @@ export class Renderer {
     const { ctx } = this;
     const msg = snapshot.hud.overlayMessage;
     if (!msg) return;
+    // With touch hints, the DOM pause menu shows PAUSED and the options.
+    if (this.touchHints && snapshot.status === 'paused') return;
 
     const lines: string[] = [];
     if (snapshot.status === 'start') lines.push('KIROMAN');
-    lines.push(msg);
-    if (snapshot.status === 'game-over') lines.push('PRESS SPACE OR SWIPE TO RESTART');
-    if (snapshot.status === 'paused') {
+    const main = this.touchHints && snapshot.status === 'start' ? 'SWIPE OR TAP TO START' : msg;
+    lines.push(main);
+    if (snapshot.status === 'game-over') {
+      lines.push(this.touchHints ? 'TAP TO RESTART' : 'PRESS SPACE OR SWIPE TO RESTART');
+    }
+    if (snapshot.status === 'paused' && !this.touchHints) {
+      // With touch hints the pause menu (DOM) shows the options instead.
       lines.push('P OR ESC TO RESUME');
       lines.push('T TO CHANGE THEME');
     }
+    if (snapshot.status === 'start' && this.touchHints) lines.push('TAP DURING PLAY TO PAUSE');
+
+    // Lay the text out in the viewer's frame so it stays upright.
+    const frame = userFrame(this.viewRotation, this.width, this.height);
+    const W = frame.width;
+    const H = frame.height;
+    ctx.save();
+    ctx.transform(frame.a, frame.b, frame.c, frame.d, frame.e, frame.f);
 
     // Font sizes follow the window size (CSS px), not the maze size, and each
     // line shrinks to fit 92% of the width.
     const scale = this.textScale?.();
     const base = scale ? cssPxToUnits(scale.fontCssPx, scale.cssPerUnit) : 12;
-    const maxW = this.width * 0.92;
+    const maxW = W * 0.92;
     const fonts = lines.map((line) => {
-      const bold = line === msg;
+      const bold = line === main;
       const start = bold ? base * 1.35 : base;
       const size = fitFontSize(start, start * 0.4, (n) => {
         ctx.font = `${bold ? 'bold ' : ''}${n.toFixed(2)}px monospace`;
@@ -335,19 +400,20 @@ export class Renderer {
     });
 
     const lineH = base * 2;
-    const cy = this.height / 2;
+    const cy = H / 2;
     const top = cy - (lines.length * lineH) / 2;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-    ctx.fillRect(0, top, this.width, lines.length * lineH);
+    ctx.fillRect(0, top, W, lines.length * lineH);
     ctx.fillStyle = '#fff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     lines.forEach((line, i) => {
       ctx.font = fonts[i];
-      ctx.fillText(line, this.width / 2, top + lineH * i + lineH / 2);
+      ctx.fillText(line, W / 2, top + lineH * i + lineH / 2);
     });
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
+    ctx.restore();
   }
 
   /** Supplies the text scale used for overlay fonts (see canvasSizing.TextScale). */

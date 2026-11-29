@@ -2,7 +2,7 @@
  * GameSnapshot.events (Requirement 18.1): one-shot events, each reported in
  * exactly one snapshot.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { GameCore } from './GameCore.js';
 import type { GameEvent, GameSnapshot, TileState } from './types.js';
 
@@ -10,16 +10,38 @@ function count(tiles: TileState[][], t: TileState): number {
   return tiles.reduce((n, row) => n + row.filter((x) => x === t).length, 0);
 }
 
-function run(core: GameCore, ms: number, step = 16): { events: GameEvent[]; last: GameSnapshot } {
+const DIRS = ['left', 'up', 'right', 'down'] as const;
+
+/**
+ * Runs the game for `ms`. With `wander`, Kiro turns every 400 ms through a
+ * fixed pseudo-random sequence so it keeps moving whatever the maze layout.
+ */
+function run(core: GameCore, ms: number, step = 16, wander = false): { events: GameEvent[]; last: GameSnapshot } {
   const events: GameEvent[] = [];
   let last = core.tick(step);
   events.push(...last.events);
+  let n = 0;
   for (let t = step; t < ms; t += step) {
+    // Stop at game over: any further input would restart the game.
+    if (wander && last.status === 'game-over') break;
+    if (wander && t % 400 < step) {
+      n = (n * 1103515245 + 12345) & 0x7fffffff;
+      core.sendInput({ type: 'direction', direction: DIRS[n % 4] });
+    }
     last = core.tick(step);
     events.push(...last.events);
   }
   return { events, last };
 }
+
+// GameCore seeds each maze from Date.now(); pin it so every run uses the
+// same mazes.
+beforeEach(() => {
+  vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const types = (events: GameEvent[], type: GameEvent['type']) => events.filter((e) => e.type === type);
 
@@ -31,7 +53,7 @@ describe('game events', () => {
     const dotsBefore = count(before.maze.tiles, 'dot');
 
     core.sendInput({ type: 'direction', direction: 'left' });
-    const { events, last } = run(core, 1500);
+    const { events, last } = run(core, 3000, 16, true);
     expect(types(events, 'game-start')).toHaveLength(1);
     expect(events[0]).toEqual({ type: 'game-start' });
 
@@ -55,11 +77,11 @@ describe('game events', () => {
   });
 
   it('reports deaths with remaining lives and a single game-over', () => {
-    // Kiro stays near the start; enemies eventually catch it every life.
+    // Kiro wanders; enemies eventually catch it every life.
     const core = new GameCore({ mazeSize: 'small' });
     const lives = core.tick(16).lives;
     core.sendInput({ type: 'direction', direction: 'left' });
-    const { events, last } = run(core, 400_000);
+    const { events, last } = run(core, 400_000, 16, true);
     expect(last.status).toBe('game-over');
     const deaths = types(events, 'death') as { type: 'death'; livesLeft: number }[];
     expect(deaths.length).toBeGreaterThanOrEqual(lives);

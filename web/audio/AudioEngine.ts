@@ -193,6 +193,16 @@ export class AudioEngine {
     if (this.ctx.state === 'suspended') void this.ctx.resume();
   }
 
+  /**
+   * Suspends all audio (e.g. while the app is in the background) or resumes
+   * it. Requirement 20.11.
+   */
+  setSuspended(suspended: boolean): void {
+    if (!this.ctx) return;
+    if (suspended) void this.ctx.suspend();
+    else if (this.ctx.state === 'suspended') void this.ctx.resume();
+  }
+
   /** Toggles all sound. Returns the new state. */
   toggleSound(): boolean {
     this.soundOn = !this.soundOn;

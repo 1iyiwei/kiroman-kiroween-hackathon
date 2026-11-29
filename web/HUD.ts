@@ -50,6 +50,14 @@ export interface HUDOptions {
    * oversized, crowded text. Without it a 12-unit font is used.
    */
   textScale?: () => TextScale;
+  /**
+   * 2 (default): score, level/theme and lives on top, ghost countdown below.
+   * 1: everything on one row; the ghost countdown replaces the theme name
+   * while active. Used in device mode, where the HUD is one tile tall.
+   */
+  rows?: 1 | 2;
+  /** Strip background (CSS color). Defaults to opaque black. */
+  background?: string;
   /** Fallback frame size when the sprite image does not report its height. */
   spriteFrameSize?: number;
   /** Resolves a theme id (HUDSnapshot.theme) to a display name. Falls back to the id. */
@@ -118,25 +126,28 @@ export class HUD {
     const { width, height } = this.options;
     const { score, lives, level, themeName, ghostModeSecondsLeft } = this.view;
 
-    ctx.fillStyle = '#000';
+    const oneRow = this.options.rows === 1;
+    ctx.fillStyle = this.options.background ?? '#000';
     ctx.fillRect(0, 0, width, height);
 
     // Font size: base size in CSS px (proportional to the window) converted to
     // logical units, limited so two rows fit in the strip.
     const scale = this.options.textScale?.();
     const unitsPerCss = scale ? cssPxToUnits(1, scale.cssPerUnit) : 1;
-    const start = Math.min(scale ? scale.fontCssPx * unitsPerCss : 12, height * 0.38);
+    const start = Math.min(scale ? scale.fontCssPx * unitsPerCss : 12, height * (oneRow ? 0.7 : 0.38));
     const min = Math.min(MIN_FONT_CSS_PX * unitsPerCss, start);
 
     const pad = 4;
     const gap = Math.max(2, start * 0.6);
     const count = Math.max(0, Math.floor(lives));
     const scoreText = `SCORE ${score}`;
-    const fullCenter = `LVL ${level}  ${themeName}`;
-    const shortCenter = `LVL ${level}`;
+    const ghostText = formatGhostModeText(ghostModeSecondsLeft);
+    const ghostInCenter = oneRow && ghostText !== null;
+    const fullCenter = ghostInCenter ? `LVL ${level}  ${ghostText}` : `LVL ${level}  ${themeName}`;
+    const shortCenter = ghostInCenter ? (ghostText as string) : `LVL ${level}`;
 
     const setFont = (size: number) => { ctx.font = `${size.toFixed(2)}px monospace`; };
-    const iconFor = (size: number) => Math.min(size * 1.25, height * 0.45);
+    const iconFor = (size: number) => Math.min(size * 1.25, height * (oneRow ? 0.85 : 0.45));
     const livesWidth = (size: number) => count * (iconFor(size) + 2);
     // The top row fits when the centered text clears the score (left) and lives (right).
     const fits = (size: number, center: string) => {
@@ -161,18 +172,19 @@ export class HUD {
     ctx.textBaseline = 'middle';
 
     // Two rows: top = score, level/theme, lives; bottom = ghost mode countdown.
-    const topY = height * 0.33;
+    const topY = oneRow ? height / 2 : height * 0.33;
     const bottomY = height * 0.75;
 
     ctx.textAlign = 'left';
     ctx.fillText(scoreText, pad, topY);
 
     ctx.textAlign = 'center';
+    if (ghostInCenter) ctx.fillStyle = '#8cf';
     ctx.fillText(center, width / 2, topY);
+    ctx.fillStyle = '#fff';
 
     // Ghost mode countdown (hidden when inactive), left side below the score.
-    const ghostText = formatGhostModeText(ghostModeSecondsLeft);
-    if (ghostText !== null) {
+    if (ghostText !== null && !oneRow) {
       ctx.fillStyle = '#8cf';
       ctx.textAlign = 'left';
       ctx.fillText(ghostText, pad, bottomY);

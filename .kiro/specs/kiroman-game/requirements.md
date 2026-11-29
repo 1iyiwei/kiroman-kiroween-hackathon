@@ -339,7 +339,7 @@ Kiroman is a cross-platform game based on classic Pac-Man with a role reversal: 
 7. WHEN the game is paused, THE music SHALL fade out and keep its position; WHEN resumed, it SHALL continue from there. Music SHALL stop in the start, dying, level-transition, and game-over states.
 8. WHEN the theme changes, THE music SHALL switch to the new theme's music.
 9. THE Web Frontend SHALL start audio only after the first user gesture (browser autoplay rules).
-10. THE S key and a Sound button SHALL toggle all sound; THE B key SHALL toggle music only. Both settings SHALL persist across visits.
+10. THE N key (revised from S, see Requirement 20.15) and a Sound button SHALL toggle all sound; THE B key SHALL toggle music only. Both settings SHALL persist across visits.
 11. THE Web Frontend SHALL deliver the events of every simulated sub-step of a frame (see Requirement 15.4), not only the last one.
 
 ### Requirement 19: Enemy Chomp Animation
@@ -349,3 +349,22 @@ Kiroman is a cross-platform game based on classic Pac-Man with a role reversal: 
 2. WHILE the status is `playing`, THE Game Core SHALL advance each enemy's animation frame at 12 frames per second, cycling through 4 frames; sheets with fewer frames wrap modulo their frame count.
 3. THE Game Core SHALL NOT advance the frame of an enemy in `eaten` mode, and SHALL reset it to 0 when the enemy is reset.
 4. WHILE paused, enemy animation frames SHALL not change.
+
+### Requirement 20: Android App with a Device-Fixed Maze
+**User Story:** As a mobile player, I want an Android app whose maze fills my screen and stays put when I turn the phone, with the characters and controls turning to stay upright, so that the game always fits the screen and rotating never disrupts play.
+#### Acceptance Criteria
+1. THE Android Frontend SHALL package the web build with Capacitor 8, support Android 7.0 (API 24) and later, and use the Game Core without modification (Requirement 9.4).
+2. THE Android app SHALL lock the screen to the device's natural orientation and SHALL NOT recreate its activity on configuration changes, so a rotation never resets or reloads the game.
+3. WHEN a game session starts in device mode, THE Web Frontend SHALL choose maze dimensions that fill the screen: 20 tiles across the shorter side and as many whole tiles as fit along the longer side, with an even column count, clamped to 8–64 per side.
+4. THE Android app SHALL report the device rotation (0, 90, 180, or 270 degrees, clockwise from natural) to the web layer from the orientation sensor, switching only when the device is within 30 degrees of a new quadrant and ignoring readings while the device lies flat.
+5. WHEN the device rotation changes, THE maze, walls, dots, and entity positions SHALL stay fixed relative to the screen, and Kiro, the enemies (including frightened food items and eaten eyes), and the power and ghost pellet sprites SHALL be drawn upright relative to the viewer.
+6. THE facing of Kiro and the enemies SHALL follow the direction of travel as the viewer sees it: Kiro is mirrored when moving toward the viewer's left; enemies face their travel direction.
+7. IN device mode, THE HUD SHALL be one translucent row drawn over the outer wall border along the viewer's top edge, and overlay messages SHALL be centered and upright.
+8. Swipe directions SHALL be read in screen coordinates, so a swipe toward any edge moves Kiro toward that edge at every rotation.
+9. IN device mode, a tap (movement under 10 px, shorter than 300 ms) SHALL start or restart the game on the start and game-over screens and SHALL pause during play; WHILE paused, an upright menu SHALL offer Resume, Theme, Sound, and Music.
+10. WHEN the Android back button is pressed during play, THE game SHALL pause; WHEN pressed while paused, THE app SHALL exit.
+11. WHEN the app goes to the background, THE game SHALL pause and audio SHALL be suspended; on return the game stays paused until the player resumes.
+12. THE Android app SHALL run full screen with the system bars hidden (swipe from an edge to reveal them) and keep the screen on while in the foreground.
+13. Device mode SHALL be testable in a browser with `?device=1` and `?rot=0|90|180|270`; `?size=fill` SHALL select the screen-filling maze size on the web.
+14. THE Android app SHALL use an icon showing the Kiro ghost.
+15. THE keyboard shortcut for sound on/off SHALL be N, because S moves Kiro down (WASD); this revises Requirement 18.10.

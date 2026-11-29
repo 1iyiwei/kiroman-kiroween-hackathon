@@ -52,6 +52,20 @@ export interface InputAdapterOptions {
   startDirection?: Direction;
   /** Event target for touch listeners (typically the canvas). Touch input is disabled if omitted. */
   touchTarget?: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
+  /**
+   * Called for a tap: a touch that moves less than TAP_MAX_DISTANCE px and
+   * lasts less than TAP_MAX_MS. Taps never send a direction.
+   */
+  onTap?: () => void;
+}
+
+/** A touch this short and still counts as a tap (Requirement 20.9). */
+export const TAP_MAX_DISTANCE = 10;
+export const TAP_MAX_MS = 300;
+
+/** True when a touch of this displacement and duration is a tap. */
+export function isTap(dx: number, dy: number, ms: number): boolean {
+  return Math.hypot(dx, dy) < TAP_MAX_DISTANCE && ms < TAP_MAX_MS;
 }
 
 export class InputAdapter {
@@ -59,13 +73,15 @@ export class InputAdapter {
   private readonly getStatus?: () => GameSnapshot['status'];
   private readonly startDirection: Direction;
   private readonly touchTarget?: InputAdapterOptions['touchTarget'];
-  private touchStart: { x: number; y: number } | null = null;
+  private touchStart: { x: number; y: number; t: number } | null = null;
+  private readonly onTap?: () => void;
 
   constructor(private readonly core: Pick<IGameCore, 'sendInput'>, options: InputAdapterOptions = {}) {
     this.target = options.target ?? window;
     this.getStatus = options.getStatus;
     this.startDirection = options.startDirection ?? 'left';
     this.touchTarget = options.touchTarget;
+    this.onTap = options.onTap;
   }
 
   /** Start listening for keyboard input. */
@@ -92,7 +108,7 @@ export class InputAdapter {
 
   private readonly onTouchStart = (e: TouchEvent): void => {
     const t = e.touches[0] ?? e.changedTouches[0];
-    this.touchStart = t ? { x: t.clientX, y: t.clientY } : null;
+    this.touchStart = t ? { x: t.clientX, y: t.clientY, t: performance.now() } : null;
   };
 
   private readonly onTouchEnd = (e: TouchEvent): void => {
@@ -100,7 +116,14 @@ export class InputAdapter {
     this.touchStart = null;
     const t = e.changedTouches[0];
     if (!start || !t) return;
-    const dir = directionFromDelta(t.clientX - start.x, t.clientY - start.y, 20);
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (this.onTap && isTap(dx, dy, performance.now() - start.t)) {
+      e.preventDefault();
+      this.onTap();
+      return;
+    }
+    const dir = directionFromDelta(dx, dy, 20);
     if (dir === null) return;
     e.preventDefault();
     this.sendDirection(dir);

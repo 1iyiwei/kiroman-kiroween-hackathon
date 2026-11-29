@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kiroman</string>
+    <string name="title_activity_main">Kiroman</string>
+    <string name="package_name">com.dragoniac.kiroman</string>
+    <string name="custom_url_scheme">com.dragoniac.kiroman</string>
+</resources>

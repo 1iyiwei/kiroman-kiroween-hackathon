@@ -49,14 +49,71 @@
         opacity: 0.4;
         cursor: default;
       }
+      /* Device mode (Android app, or ?device=1): no button bar, no text
+         selection or callouts, no pull-to-refresh; a pause menu instead. */
+      body.device-mode #controls {
+        display: none;
+      }
+      body.device-mode {
+        box-sizing: border-box;
+        /* Capacitor 8 injects --safe-area-inset-* for WebViews older than 140;
+           newer ones support env(). */
+        padding: var(--safe-area-inset-top, env(safe-area-inset-top, 0px))
+          var(--safe-area-inset-right, env(safe-area-inset-right, 0px))
+          var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
+          var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+        overscroll-behavior: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #pause-menu {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 20px 24px;
+        background: rgba(10, 6, 20, 0.88);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 14px;
+        z-index: 2;
+        transition: transform 0.25s ease;
+        font: 600 18px system-ui, sans-serif;
+        color: #fff;
+        text-align: center;
+      }
+      #pause-menu[hidden] {
+        display: none;
+      }
+      #pause-menu button {
+        min-width: 190px;
+        min-height: 48px;
+        font: inherit;
+        color: #fff;
+        background: rgba(121, 14, 203, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        border-radius: 10px;
+        touch-action: manipulation;
+      }
     </style>
   </head>
   <body>
     <canvas id="game-canvas"></canvas>
+    <div id="pause-menu" hidden>
+      <div>PAUSED</div>
+      <button id="menu-resume" type="button">Resume</button>
+      <button id="menu-theme" type="button">Theme</button>
+      <button id="menu-sound" type="button">Sound: On</button>
+      <button id="menu-music" type="button">Music: On</button>
+    </div>
     <div id="controls">
       <button id="btn-pause" type="button" title="Pause / resume (P or Esc)">Pause</button>
       <button id="btn-theme" type="button" title="Next holiday theme (T)">Theme</button>
-      <button id="btn-sound" type="button" title="Sound on/off (S), music on/off (B)">Sound: On</button>
+      <button id="btn-sound" type="button" title="Sound on/off (N), music on/off (B)">Sound: On</button>
     </div>
     <script type="module" src="./main.ts"></script>
   </body>
