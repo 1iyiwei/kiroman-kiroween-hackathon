@@ -56,6 +56,30 @@ A smaller maze has fewer tiles at the same screen size, so every tile and charac
 | `npm run build` | Type-check and write the production build to `dist/` |
 | `npm run preview` | Serve the production build locally |
 
+### Deploying to Render
+
+The game is a static site after `npm run build` (output in `dist/`). There are two ways to host it on [Render](https://render.com).
+
+**Web Service** (Node):
+
+| Setting | Value |
+| --- | --- |
+| Build Command | `npm install --include=dev && npm run build` |
+| Start Command | `npm start` |
+
+`npm start` runs `vite preview` on `0.0.0.0` and the port in Render's `PORT` variable (4173 if unset), so Render's port scan finds it. Don't use `npm run dev` here: it binds only to localhost. `--include=dev` is needed because Vite is a dev dependency.
+
+Only `*.onrender.com` hostnames are allowed by default. For a custom domain, set the environment variable `ALLOWED_HOSTS`, e.g. `ALLOWED_HOSTS=kiroman.example.com,www.kiroman.example.com`.
+
+**Static Site** (simpler, served from Render's CDN, no server process):
+
+| Setting | Value |
+| --- | --- |
+| Build Command | `npm install --include=dev && npm run build` |
+| Publish Directory | `dist` |
+
+To check the production server locally: `npm run build`, then `PORT=8080 npm start`, and open http://localhost:8080.
+
 ### Adding or replacing a skin
 
 A skin is the set of SVG sprite files for one theme. Files live in `web/public/assets/<theme>/` and are referenced by the theme's `assets` paths in `core/themes/<id>.ts`. The browser serves them from `assets/<theme>/<file>.svg`.
