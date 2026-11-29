@@ -326,3 +326,18 @@ Kiroman is a cross-platform game based on classic Pac-Man with a role reversal: 
 3. THE Maze Generator SHALL place Power Pellets round-robin across the four quadrants on the dot tile nearest each quadrant's outer corner, at least 3 tiles from other Power Pellets.
 4. THE Maze Generator SHALL reject a layout whose Ghost House exit tile is not navigable or whose navigable share is under 25%, and retry.
 5. THE Web Frontend SHALL draw each wall area as a translucent fill with one glowing outline inset 3 units on the sides facing open tiles, with no seams between wall tiles; the geometry SHALL depend only on the tiles.
+
+### Requirement 18: Synthesized Sound Effects and Holiday Music
+**User Story:** As a player, I want sound effects for game actions and background music that matches the selected holiday theme, so that the game feels lively and the themes sound different.
+#### Acceptance Criteria
+1. THE Game Core SHALL report one-shot game events in every GameSnapshot (`events`): game start, dot, power pellet, ghost pellet, eat enemy (with combo index), bonus life, death, game over, level clear, level start, frightened end, ghost mode end, pause, and resume. Each event SHALL appear in exactly one snapshot.
+2. THE Game Core SHALL stay free of audio code; only the platform layer turns events into sound.
+3. THE Web Frontend SHALL synthesize all audio with the Web Audio API at runtime, using no audio files.
+4. WHEN a game event arrives, THE Web Frontend SHALL play its sound effect using the active theme's instruments; dot sounds SHALL be rate-limited to at most one per 60 ms, and eat-enemy pitch SHALL rise with the combo index.
+5. WHILE the status is `playing`, THE Web Frontend SHALL loop the active theme's background music: Halloween (original D-minor melody with an organ motif), Thanksgiving (original G-major folk melody on plucked strings), Christmas (Jingle Bells, public domain, on bells with sleigh bells).
+6. WHILE any enemy is frightened, THE Web Frontend SHALL play a faster frightened loop instead of the main music; WHILE Kiro is in Ghost Mode, THE music SHALL pass through a low-pass filter.
+7. WHEN the game is paused, THE music SHALL fade out and keep its position; WHEN resumed, it SHALL continue from there. Music SHALL stop in the start, dying, level-transition, and game-over states.
+8. WHEN the theme changes, THE music SHALL switch to the new theme's music.
+9. THE Web Frontend SHALL start audio only after the first user gesture (browser autoplay rules).
+10. THE S key and a Sound button SHALL toggle all sound; THE B key SHALL toggle music only. Both settings SHALL persist across visits.
+11. THE Web Frontend SHALL deliver the events of every simulated sub-step of a frame (see Requirement 15.4), not only the last one.

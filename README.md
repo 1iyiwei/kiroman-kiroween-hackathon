@@ -3,6 +3,10 @@
 
 A holiday-themed, role-reversed Pac-Man game. The game logic lives in `core/` (platform-agnostic, no DOM). The browser frontend lives in `web/`.
 
+### Live demo
+
+https://kiroman-kiroween-hackathon.onrender.com/
+
 ### Setup and run
 
 ```sh
@@ -20,7 +24,22 @@ Open the URL Vite prints, usually http://localhost:5173.
 - Pause / resume: P or Esc, or the **Pause** button (bottom right). The game also pauses when you switch away from the tab.
 - Cycle themes (Halloween, Thanksgiving, Christmas): T, or the **Theme** button. This works while paused and doesn't change the game state, so you can pause, pick a theme, and resume.
 - Start in a given theme: `?theme=thanksgiving` (or `halloween`, `christmas`).
+- Sound on/off: S, or the **Sound** button. Music only on/off: B. Both settings are remembered.
 - Cycle maze size (small, medium, large): M. This starts a new game.
+
+### Sound and music
+
+All audio is synthesized in the browser with the Web Audio API; there are no audio files. Each theme has its own instruments and background music:
+
+| Theme | Instruments | Music |
+| --- | --- | --- |
+| Halloween | Theremin, organ | Original melody in D minor |
+| Thanksgiving | Plucked strings, woodblock | Original folk melody in G major |
+| Christmas | Bells, sleigh bells | "Jingle Bells" (public domain) |
+
+Sound effects play for starting a game, dots, power pellets, ghost pellets (and the end of ghost mode), eating enemies (pitch rises with each enemy in a combo), extra lives, dying, game over, clearing and starting a level, and pausing. While enemies are frightened a faster loop replaces the music; in ghost mode the music is muffled. Music plays only during play, fades out when paused, and continues where it stopped.
+
+Browsers only allow sound after you interact with the page, so audio starts with your first key press, click or tap. The sounds are defined in `web/audio/profiles.ts` (melodies use a `note:beats` notation) and `web/audio/synth.ts` (instruments).
 
 ### Ghost pellets
 

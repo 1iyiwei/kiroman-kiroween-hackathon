@@ -37,6 +37,7 @@ import type { MazeLayout } from './MazeGenerator.js';
 import type {
   Direction,
   GameSnapshot,
+  GameEvent,
   HUDSnapshot,
   IGameCore,
   InputEvent,
@@ -296,6 +297,9 @@ export class GameCore implements IGameCore {
    */
   private pendingGameInput: GameInputEvent | null = null;
 
+  /** One-shot events since the last snapshot; drained by `_buildSnapshot`. */
+  private gameEvents: GameEvent[] = [];
+
   // -------------------------------------------------------------------------
   // Constructor
   // -------------------------------------------------------------------------
@@ -482,12 +486,20 @@ export class GameCore implements IGameCore {
    * and do not affect game state. No-op in other states.
    */
   pause(): void {
+    const before = this.gameState.status;
     this.gameState = transitionToPaused(this.gameState);
+    if (before !== 'paused' && this.gameState.status === 'paused') {
+      this.gameEvents.push({ type: 'pause' });
+    }
   }
 
   /** Resumes a paused game exactly where it stopped. No-op when not paused. */
   resume(): void {
+    const before = this.gameState.status;
     this.gameState = transitionFromPaused(this.gameState);
+    if (before === 'paused' && this.gameState.status !== 'paused') {
+      this.gameEvents.push({ type: 'resume' });
+    }
   }
 
   /** Pauses or resumes. Returns true when the game is paused afterwards. */
@@ -584,6 +596,7 @@ export class GameCore implements IGameCore {
 
     // 3b. Tick Ghost Mode. On expiry, relocate Kiro if resting on a wall tile.
     if (tickGhostMode(this.kiro, dtSec)) {
+      this.gameEvents.push({ type: 'ghost-mode-end' });
       const ks = this.kiro.state;
       const dest = pushOutOfWall(this.mazeLayout, ks.tileX, ks.tileY);
       ks.tileX = dest.x;
@@ -625,7 +638,17 @@ export class GameCore implements IGameCore {
     }
 
     // Apply score events.
+    const hadBonus = this.scoring.pendingEvents.some((e) => e.type === 'bonus-life');
     this.scoring.applyScoreEvents(collision.scoreEvents);
+    if (!hadBonus && this.scoring.pendingEvents.some((e) => e.type === 'bonus-life')) {
+      this.gameEvents.push({ type: 'bonus-life' });
+    }
+    if (collision.dotCollected) this.gameEvents.push({ type: 'dot' });
+    if (collision.pelletCollected) this.gameEvents.push({ type: 'power-pellet' });
+    if (collision.ghostPelletCollected) this.gameEvents.push({ type: 'ghost-pellet' });
+    for (const e of collision.scoreEvents) {
+      if (e.type === 'eat-enemy') this.gameEvents.push({ type: 'eat-enemy', comboIndex: e.comboIndex });
+    }
 
     // If a power pellet was collected: activate frightened mode and reset combo.
     if (collision.pelletCollected) {
@@ -658,8 +681,12 @@ export class GameCore implements IGameCore {
       }
     }
 
-    // 8. Update frightened timers.
+    // 8. Update frightened timers. Report when the last frightened enemy recovers.
+    const wasFrightened = enemyStates.some((e) => e.mode === 'frightened');
     updateFrightened(enemyStates, dtSec);
+    if (wasFrightened && !enemyStates.some((e) => e.mode === 'frightened')) {
+      this.gameEvents.push({ type: 'frightened-end' });
+    }
 
     // 9. Update game state machine.
     const stateResult = updateGameState(
@@ -671,6 +698,13 @@ export class GameCore implements IGameCore {
     );
     this.gameState = stateResult.state;
     this.pendingGameInput = null;
+
+    if (collision.kiroHit) {
+      this.gameEvents.push({ type: 'death', livesLeft: this.scoring.lives });
+      if (this.gameState.status === 'game-over') this.gameEvents.push({ type: 'game-over' });
+    } else if (this.gameState.status === 'level-transition') {
+      this.gameEvents.push({ type: 'level-clear', level: this.level });
+    }
 
     // 10. If newLevel: advance level, reload maze, reset entities, apply speeds.
     if (stateResult.newLevel) {
@@ -721,6 +755,7 @@ export class GameCore implements IGameCore {
 
     if (stateResult.newLevel) {
       this._applyNewLevel();
+      this.gameEvents.push({ type: 'level-start', level: this.level });
       return;
     }
 
@@ -741,6 +776,7 @@ export class GameCore implements IGameCore {
       );
       this.gameState = stateResult.state;
       this.pendingGameInput = null;
+      if (this.gameState.status === 'playing') this.gameEvents.push({ type: 'game-start' });
     }
   }
 
@@ -920,6 +956,8 @@ export class GameCore implements IGameCore {
     // Collect pending score events (copy before clearing).
     const pendingEvents = [...this.scoring.pendingEvents];
     this.scoring.clearPendingEvents();
+    const events = this.gameEvents;
+    this.gameEvents = [];
 
     const snapshot: GameSnapshot = {
       status: this.gameState.status,
@@ -932,6 +970,7 @@ export class GameCore implements IGameCore {
       maze: mazeSnapshot,
       hud,
       pendingEvents,
+      events,
       debugLog,
     };
 

@@ -79,6 +79,11 @@ export interface GameSnapshot {
   hud: HUDSnapshot;
   /** Score events emitted this tick — consumed by the renderer for SFX / floating numbers. */
   pendingEvents: ScoreEvent[];
+  /**
+   * One-shot game events since the previous snapshot (for sound effects and
+   * music changes). Each event appears in exactly one snapshot.
+   */
+  events: GameEvent[];
   /** Debug anomaly log; populated only when entity clamping occurs. */
   debugLog?: string[];
 }
@@ -93,6 +98,26 @@ export type ScoreEvent =
   | { type: 'ghost-pellet'; points: 50 }
   | { type: 'eat-enemy'; points: 200 | 400 | 800 | 1600; comboIndex: number }
   | { type: 'bonus-life' };
+
+// ---------------------------------------------------------------------------
+// Game events (Requirement 18.1)
+// ---------------------------------------------------------------------------
+
+export type GameEvent =
+  | { type: 'game-start' }
+  | { type: 'dot' }
+  | { type: 'power-pellet' }
+  | { type: 'ghost-pellet' }
+  | { type: 'eat-enemy'; comboIndex: number }
+  | { type: 'bonus-life' }
+  | { type: 'death'; livesLeft: number }
+  | { type: 'game-over' }
+  | { type: 'level-clear'; level: number }
+  | { type: 'level-start'; level: number }
+  | { type: 'frightened-end' }
+  | { type: 'ghost-mode-end' }
+  | { type: 'pause' }
+  | { type: 'resume' };
 
 // ---------------------------------------------------------------------------
 // Public platform-agnostic API

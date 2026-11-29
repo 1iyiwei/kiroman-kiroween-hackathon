@@ -555,6 +555,26 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
   - [x] 32.3 Tests for wall outline geometry (`web/WallRenderer.test.ts`)
     - _Requirements: 17.5_
 
+- [x] 33. Core game events
+  - [x] 33.1 Add `GameEvent` and `GameSnapshot.events`; emit events from GameCore ticks, pause and resume
+    - _Requirements: 18.1, 18.2_
+  - [x] 33.2 Tests: each event appears once, in the right situations
+    - _Requirements: 18.1_
+- [x] 34. Synthesizer and sound profiles
+  - [x] 34.1 Implement `web/audio/synth.ts` instruments
+    - _Requirements: 18.3_
+  - [x] 34.2 Implement `web/audio/profiles.ts` for Halloween, Thanksgiving, Christmas (music, frightened loop, SFX)
+    - _Requirements: 18.4, 18.5_
+- [x] 35. Audio engine and integration
+  - [x] 35.1 Implement `web/audio/AudioEngine.ts` (context unlock, buses, sequencer, track selection, ghost filter, pause/resume, theme switch, mute/music settings)
+    - _Requirements: 18.6, 18.7, 18.8, 18.9, 18.10_
+  - [x] 35.2 Wire into `web/main.ts`: collect events across sub-steps, S/B keys, Sound button, gesture unlock
+    - _Requirements: 18.10, 18.11_
+  - [x] 35.3 Tests for profile data (note lists well-formed, voices of equal length) and settings persistence
+    - _Requirements: 18.5, 18.10_
+- [x] 36. Document audio controls in the README and check the build
+  - _Requirements: 18.10_
+
 ## Notes
 
 - Tasks 15–22 extend the already implemented base game; they edit existing modules and add no new top-level modules
@@ -621,7 +641,12 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     { "id": 44, "tasks": ["26.2", "27.1"] },
     { "id": 45, "tasks": ["28"] },
     { "id": 46, "tasks": ["29.1", "30.1", "31.1", "32.1"] },
-    { "id": 47, "tasks": ["29.2", "30.2", "30.3", "30.4", "31.2", "31.3", "32.2", "32.3"] }
+    { "id": 47, "tasks": ["29.2", "30.2", "30.3", "30.4", "31.2", "31.3", "32.2", "32.3"] },
+    { "id": 48, "tasks": ["33.1", "34.1"] },
+    { "id": 49, "tasks": ["33.2", "34.2"] },
+    { "id": 50, "tasks": ["35.1"] },
+    { "id": 51, "tasks": ["35.2", "35.3"] },
+    { "id": 52, "tasks": ["36"] }
   ]
 }
 ```

@@ -14,7 +14,8 @@ import {
   parseMazeSize,
   resolveMazeSize,
 } from '@core';
-import type { GameSnapshot, MazeSize, MazeSizePreset, Theme } from '@core';
+import type { GameEvent, GameSnapshot, MazeSize, MazeSizePreset, Theme } from '@core';
+import { AudioEngine } from './audio/AudioEngine.js';
 import { Renderer } from './Renderer.js';
 import { HUD } from './HUD.js';
 import { InputAdapter } from './InputAdapter.js';
@@ -267,9 +268,36 @@ async function main(): Promise<void> {
   // and does not change game state. The game also pauses when the tab is hidden.
   const pauseBtn = document.getElementById('btn-pause') as HTMLButtonElement | null;
   const themeBtn = document.getElementById('btn-theme') as HTMLButtonElement | null;
+  const soundBtn = document.getElementById('btn-sound') as HTMLButtonElement | null;
   function togglePause(): void {
     core.togglePause();
   }
+
+  // Audio: synthesized SFX and theme music. Browsers only allow audio after a
+  // user gesture, so the context is created on the first key, click or touch.
+  // S toggles all sound (also the Sound button), B toggles music only.
+  const storage = (() => {
+    try {
+      return window.localStorage;
+    } catch {
+      return null;
+    }
+  })();
+  const audio = new AudioEngine(storage);
+  const updateSoundButton = () => {
+    if (!soundBtn) return;
+    soundBtn.textContent = audio.isSoundOn ? 'Sound: On' : 'Sound: Off';
+    soundBtn.title = `Sound on/off (S) — music ${audio.isMusicOn ? 'on' : 'off'} (B)`;
+  };
+  updateSoundButton();
+  for (const type of ['keydown', 'pointerdown', 'touchstart'] as const) {
+    window.addEventListener(type, () => audio.unlock(), { capture: true, passive: true });
+  }
+  soundBtn?.addEventListener('click', () => {
+    audio.toggleSound();
+    updateSoundButton();
+    soundBtn.blur();
+  });
   // Buttons lose focus after a click so Space/arrow keys keep driving the game.
   pauseBtn?.addEventListener('click', () => { togglePause(); pauseBtn.blur(); });
   themeBtn?.addEventListener('click', () => { nextTheme(); themeBtn.blur(); });
@@ -282,6 +310,16 @@ async function main(): Promise<void> {
     if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
       e.preventDefault();
       togglePause();
+      return;
+    }
+    if (e.key === 's' || e.key === 'S') {
+      audio.toggleSound();
+      updateSoundButton();
+      return;
+    }
+    if (e.key === 'b' || e.key === 'B') {
+      audio.toggleMusic();
+      updateSoundButton();
       return;
     }
     if (e.key === 'm' || e.key === 'M') {
@@ -316,14 +354,18 @@ async function main(): Promise<void> {
     lastTime = timestamp;
     // Scale real time by the game speed and simulate it in steps of at most
     // MAX_STEP_MS, so a fast game still checks collisions every ~16 ms.
+    // Events from every sub-step are kept so no sound is missed (Req 18.11).
     let remaining = Math.max(0, dt) * gameSpeed;
     let snapshot = core.tick(0);
+    const events: GameEvent[] = [...snapshot.events];
     while (remaining > 0) {
       const step = Math.min(remaining, MAX_STEP_MS);
       snapshot = core.tick(step);
+      events.push(...snapshot.events);
       remaining -= step;
     }
     latest = snapshot;
+    audio.update(snapshot, themeRegistry.getActive().id, events);
     if (pauseBtn) {
       const paused = snapshot.status === 'paused';
       pauseBtn.textContent = paused ? 'Resume' : 'Pause';

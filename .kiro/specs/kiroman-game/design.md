@@ -1151,3 +1151,13 @@ Skin and rendering tests (Requirement 13) are example-based or smoke tests where
 - **Walls** (`web/WallRenderer.ts`): `computeWallOutline(tiles)` replaces `computeWallSegments`. For each wall side facing a non-wall tile it emits a segment inset by `WALL_INSET`; segment ends shrink at convex corners and extend at concave corners so outlines meet. Tiles outside the grid count as wall. Property 39 applies to `computeWallOutline`.
 - **Text scale** (`web/canvasSizing.ts`): `baseFontCssPx`, `cssPxToUnits`, `fitFontSize`; HUD and Renderer convert CSS-pixel font sizes to logical units.
 - **Character art**: `scripts/generate-character-skins.py` writes `kiro.svg` and the four enemy sprites for each theme.
+
+## Audio (Requirement 18)
+
+- **Core events** (`core/types.ts`, `core/GameCore.ts`): `GameEvent` union and `GameSnapshot.events`. GameCore appends to a private queue during a tick (collision flags, state transitions, ghost-mode expiry, frightened end detected as "some enemy frightened before, none after") and `pause()`/`resume()`; `_buildSnapshot` drains it. `pendingEvents` (score events) is unchanged.
+- **Web audio** (`web/audio/`):
+  - `synth.ts`: instrument voices built from oscillators, noise buffers, filters and gain envelopes: `organ` (additive sines), `theremin` (sine with vibrato), `pluck` (saw + triangle through a decaying low-pass), `bell` (inharmonic additive partials), `square`, `bass` (triangle), and percussion `sleigh`, `tick`, `kick`.
+  - `profiles.ts`: one `SoundProfile` per theme: instruments, main music (melody + bass voices as note lists in beats, with tempo), frightened loop, and per-event SFX built from the profile's instruments.
+  - `AudioEngine.ts`: owns the `AudioContext` (created/resumed on the first gesture), bus graph `music voices → track gain → low-pass (ghost mode) → music gain → master`, `sfx → sfx gain → master`. A look-ahead sequencer (scheduling ~0.2 s ahead from the frame loop) plays the current track. `update(snapshot, themeId, events)` plays SFX and selects the track: `main`, `frightened`, or none. Mute and music settings persist in `localStorage`.
+- **Loop** (`web/main.ts`): events from all sub-steps of a frame are concatenated and passed to the engine; keyboard and pointer gestures call `unlock()`.
+- Melodies are original except Jingle Bells (public domain). No sounds or music from the original Pac-Man are imitated.
