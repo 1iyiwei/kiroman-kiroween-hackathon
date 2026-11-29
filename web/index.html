@@ -26,10 +26,37 @@
         display: block;
         touch-action: none;
       }
+      /* On-screen controls for touch devices (and mouse). */
+      #controls {
+        position: fixed;
+        right: 8px;
+        bottom: 8px;
+        display: flex;
+        gap: 6px;
+        z-index: 1;
+      }
+      #controls button {
+        font: 600 14px system-ui, sans-serif;
+        color: #fff;
+        background: rgba(121, 14, 203, 0.75);
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        border-radius: 8px;
+        padding: 8px 12px;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      #controls button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
     </style>
   </head>
   <body>
     <canvas id="game-canvas"></canvas>
+    <div id="controls">
+      <button id="btn-pause" type="button" title="Pause / resume (P or Esc)">Pause</button>
+      <button id="btn-theme" type="button" title="Next holiday theme (T)">Theme</button>
+    </div>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

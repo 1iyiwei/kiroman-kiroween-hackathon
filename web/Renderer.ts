@@ -314,6 +314,10 @@ export class Renderer {
     if (snapshot.status === 'start') lines.push('KIROMAN');
     lines.push(msg);
     if (snapshot.status === 'game-over') lines.push('PRESS SPACE OR SWIPE TO RESTART');
+    if (snapshot.status === 'paused') {
+      lines.push('P OR ESC TO RESUME');
+      lines.push('T TO CHANGE THEME');
+    }
 
     // Font sizes follow the window size (CSS px), not the maze size, and each
     // line shrinks to fit 92% of the width.

@@ -284,3 +284,45 @@ Kiroman is a cross-platform game based on classic Pac-Man with a role reversal: 
 22. IF an image of the active Theme fails to load, THEN THE Renderer SHALL draw the placeholder shape for that sprite slot and continue rendering the remaining slots.
 23. WHEN the player activates a different Theme, THE Web Frontend SHALL draw the new Theme's Skin and background color and keep Maze geometry and game state unchanged.
 24. THE project README SHALL document the Sprite_Strip convention, the asset directory layout, the file name of every asset slot, and the steps to add or replace a Skin.
+
+
+---
+
+## Later Changes (implemented after Requirement 13)
+
+### Requirement 14: Character Skins Redesign
+**User Story:** As a player, I want Kiro to look like the Kiro ghost icon and the enemies to look like evil Pac-Men, so that the role reversal is obvious at a glance.
+#### Acceptance Criteria
+1. THE Kiro sprite in every Theme SHALL show the Kiro ghost icon: a rounded white ghost with a wavy hem, two tall oval eyes, and a purple outline, plus a small themed accessory, in a 4-frame hover animation.
+2. THE Web Frontend SHALL mirror Kiro horizontally when moving left and SHALL NOT rotate Kiro for any direction.
+3. EACH normal-mode enemy sprite SHALL be a round Pac-Man body with a wedge mouth, in the enemy's classic color with a themed accent, in a 2-frame chomp animation, drawn facing right.
+4. THE Web Frontend SHALL turn normal-mode enemies to face their direction of travel (mirror for left, rotate for up and down).
+5. THE Web Frontend SHALL draw Kiro and normal-mode enemies at 1.3 times the tile size, centered on their tile.
+
+### Requirement 15: Configurable Maze Size and Game Speed
+**User Story:** As a player on a small screen, I want a smaller maze and an adjustable speed, so that tiles are larger and the game is playable on my device.
+#### Acceptance Criteria
+1. THE Game Core SHALL accept a maze size as a preset (`small` 20×21, `medium` 24×25, `large` 28×31) or as explicit dimensions, clamping each side to 8–64 tiles and rounding an odd width up to even.
+2. THE Maze Generator SHALL derive the Ghost House, tunnel row, Kiro start, scatter corners, and Ghost House exit from the maze dimensions; for `large` these equal the original fixed positions.
+3. THE Web Frontend SHALL read `?size=small|medium|large|<W>x<H>`, default to `small` on viewports whose shorter side is under 700 CSS px or that are portrait and to `large` otherwise, and cycle presets with the M key (starting a new game).
+4. THE Web Frontend SHALL read `?speed=<multiplier>` clamped to 0.25–4 (default 1) and run the whole game at that rate, simulating in steps of at most 1/60 s.
+5. THE HUD and overlay text SHALL be sized in CSS pixels from the window (2.2% of the shorter side, 11–20 px) and shrink to fit, dropping the theme name before overlapping.
+
+### Requirement 16: Pause and Theme Switching While Paused
+**User Story:** As a player, I want to pause the game and switch the holiday theme while paused, so that I can change the look without losing my game.
+#### Acceptance Criteria
+1. WHEN the player presses P or Escape or the Pause button WHILE the status is `playing`, `dying`, or `level-transition`, THE Game Core SHALL enter `paused` and remember the previous status.
+2. WHILE paused, THE Game Core SHALL leave positions, timers, score, lives, and maze tiles unchanged on every tick and SHALL ignore direction input.
+3. WHEN the player resumes, THE Game Core SHALL return to the remembered status with its timers unchanged.
+4. WHILE paused, THE Web Frontend SHALL allow theme changes (T key or Theme button) that change only the visuals, and SHALL show "PAUSED" with the keys to resume and change theme.
+5. WHEN the browser tab becomes hidden, THE Web Frontend SHALL pause the game.
+6. THE Web Frontend SHALL accept `?theme=halloween|thanksgiving|christmas` as the starting theme.
+
+### Requirement 17: Pac-Man-Style Maze Carving and Wall Outlines
+**User Story:** As a player, I want the maze to look and play like a Pac-Man maze, so that the game has corridors to navigate instead of an open field.
+#### Acceptance Criteria
+1. THE Maze Generator SHALL carve corridors on a lattice of cells (recursive backtracker), remove dead ends, and add extra loops with probability `0.05 + 0.35 × (1 − complexity)`, keeping left-right symmetry.
+2. THE Maze Generator SHALL keep the centre column as wall except on crossing rows, open a one-tile corridor around the Ghost House, and join any disconnected part to Kiro's component, so every navigable tile is reachable.
+3. THE Maze Generator SHALL place Power Pellets round-robin across the four quadrants on the dot tile nearest each quadrant's outer corner, at least 3 tiles from other Power Pellets.
+4. THE Maze Generator SHALL reject a layout whose Ghost House exit tile is not navigable or whose navigable share is under 25%, and retry.
+5. THE Web Frontend SHALL draw each wall area as a translucent fill with one glowing outline inset 3 units on the sides facing open tiles, with no seams between wall tiles; the geometry SHALL depend only on the tiles.

@@ -1,7 +1,8 @@
 /**
  * MazeGenerator — procedural maze generation for Kiroman.
  *
- * Algorithm: Recursive backtracking (depth-first search) on the left half of
+ * Algorithm: a looping lattice maze (recursive backtracker + dead-end removal
+ * + extra loops) carved on the left half of
  * a cols×rows grid (any MazeSizePreset; cols must be even), mirrored to the right half for bilateral symmetry. Fixed
  * anchors (Ghost House, tunnel exits, Kiro start) are stamped after DFS.
  * A flood-fill connectivity check guarantees every navigable tile is reachable
@@ -123,42 +124,30 @@ function shuffle<T>(arr: T[], rand: () => number): T[] {
   return arr;
 }
 
-/** Returns the four cardinal neighbours of (x, y) within the left half. */
-function leftHalfNeighbours(
-  x: number,
-  y: number,
-  cols: number,
-  rows: number,
-): { x: number; y: number }[] {
-  const leftMax = Math.floor(cols / 2) - 1; // 13 for 28-col grid
-  const result: { x: number; y: number }[] = [];
-  if (x - 1 >= 0) result.push({ x: x - 1, y });
-  if (x + 1 <= leftMax) result.push({ x: x + 1, y });
-  if (y - 1 >= 0) result.push({ x, y: y - 1 });
-  if (y + 1 < rows) result.push({ x, y: y + 1 });
-  return result;
-}
-
 function isNavigable(tile: TileState): boolean {
   return tile === 'dot' || tile === 'power-pellet' || tile === 'ghost-pellet' || tile === 'empty';
 }
 
 // ---------------------------------------------------------------------------
-// DFS maze carver (left half only)
+// Lattice maze carver (left half only)
 // ---------------------------------------------------------------------------
 
 /**
- * Carves a maze into `grid` using iterative DFS on the left half
- * (columns 0 to `leftMax` inclusive).
+ * Carves a Pac-Man-style maze into the left half (columns 0..leftMax).
  *
- * At each carve step there is a `complexity`-proportional chance the
- * carve is skipped (wall density = 1 - complexity's inverse).
- * We interpret this as: carve succeeds with probability `1.0 - complexity`.
- * So at complexity=0.0 we always carve; at complexity=1.0 we rarely carve.
+ * 1. Cells sit on odd coordinates (x, y), with wall tiles between them. An
+ *    iterative depth-first search (recursive backtracker) carves a spanning
+ *    tree, so every cell is reachable. Cells inside the Ghost House area
+ *    (bounds plus a one-tile ring) are skipped; the ring is opened later.
+ * 2. Dead ends are removed by opening one more wall at each dead-end cell,
+ *    giving the looping corridors of classic Pac-Man.
+ * 3. Extra loops are added with probability `0.05 + 0.35 × (1 − complexity)`
+ *    per remaining inner wall: level 1 is open, later levels have more walls.
  *
- * DFS starts from the cell nearest to Kiro's start (clamped to left half).
+ * Several DFS roots are used if the excluded Ghost House area splits the
+ * lattice; `connectComponents` joins everything afterwards.
  */
-function dfsCarveLeft(
+function carveLatticeLeft(
   grid: Grid,
   rows: number,
   cols: number,
@@ -167,52 +156,197 @@ function dfsCarveLeft(
   anchors: Anchors,
 ): void {
   const leftMax = Math.floor(cols / 2) - 1;
+  const { x: bx, y: by, width: bw, height: bh } = anchors.ghostHouseBounds;
+  const inHouseArea = (x: number, y: number) =>
+    x >= bx - 1 && x <= bx + bw && y >= by - 1 && y <= by + bh;
 
-  // Start cell: Kiro's start clamped into the left half.
-  const startX = Math.min(anchors.kiroStart.x, leftMax);
-  const startY = anchors.kiroStart.y;
+  const cellXs: number[] = [];
+  for (let x = 1; x < leftMax; x += 2) cellXs.push(x);
+  const cellYs: number[] = [];
+  for (let y = 1; y <= rows - 2; y += 2) cellYs.push(y);
+  // The centre column is never a cell: mirroring would turn a vertical
+  // corridor there into a 2-wide one. Halves link through openRingAndCrossings.
+  const isCell = (x: number, y: number) =>
+    x >= 1 && x < leftMax && y >= 1 && y <= rows - 2 && x % 2 === 1 && y % 2 === 1 &&
+    !inHouseArea(x, y);
 
-  const visited: boolean[][] = Array.from({ length: rows }, () =>
-    Array(leftMax + 1).fill(false),
-  );
-
-  grid[startY][startX] = 'empty';
-  visited[startY][startX] = true;
-
-  // Iterative DFS using an explicit stack of [current, shuffled-neighbours].
-  type StackEntry = { x: number; y: number; neighbours: { x: number; y: number }[] };
-  const stack: StackEntry[] = [
-    {
-      x: startX,
-      y: startY,
-      neighbours: shuffle(leftHalfNeighbours(startX, startY, cols, rows), rand),
-    },
+  const visited = new Set<string>();
+  const key = (x: number, y: number) => `${x},${y}`;
+  const steps = [
+    { dx: 2, dy: 0 },
+    { dx: -2, dy: 0 },
+    { dx: 0, dy: 2 },
+    { dx: 0, dy: -2 },
   ];
+  const cellNeighbours = (x: number, y: number) =>
+    steps.map((d) => ({ x: x + d.dx, y: y + d.dy })).filter((n) => isCell(n.x, n.y));
+  const open = (x: number, y: number) => {
+    if (grid[y][x] !== 'ghost-house') grid[y][x] = 'empty';
+  };
 
-  while (stack.length > 0) {
-    const top = stack[stack.length - 1];
-    const next = top.neighbours.pop();
-
-    if (!next) {
-      stack.pop();
-      continue;
+  // 1. Spanning trees from every not-yet-visited cell.
+  for (const sy of cellYs) {
+    for (const sx of cellXs) {
+      if (!isCell(sx, sy) || visited.has(key(sx, sy))) continue;
+      visited.add(key(sx, sy));
+      open(sx, sy);
+      const stack = [{ x: sx, y: sy, next: shuffle(cellNeighbours(sx, sy), rand) }];
+      while (stack.length > 0) {
+        const top = stack[stack.length - 1];
+        const n = top.next.pop();
+        if (!n) {
+          stack.pop();
+          continue;
+        }
+        if (visited.has(key(n.x, n.y))) continue;
+        visited.add(key(n.x, n.y));
+        open((top.x + n.x) / 2, (top.y + n.y) / 2);
+        open(n.x, n.y);
+        stack.push({ x: n.x, y: n.y, next: shuffle(cellNeighbours(n.x, n.y), rand) });
+      }
     }
-
-    if (visited[next.y][next.x]) continue;
-
-    // Decide whether to carve this passage.
-    // Skip (keep as wall) with probability `complexity`.
-    if (rand() < complexity) continue;
-
-    visited[next.y][next.x] = true;
-    grid[next.y][next.x] = 'empty';
-
-    stack.push({
-      x: next.x,
-      y: next.y,
-      neighbours: shuffle(leftHalfNeighbours(next.x, next.y, cols, rows), rand),
-    });
   }
+
+  const passageOpen = (x: number, y: number, n: { x: number; y: number }) =>
+    grid[(y + n.y) / 2][(x + n.x) / 2] === 'empty';
+
+  // 2. Remove dead ends.
+  for (const y of cellYs) {
+    for (const x of cellXs) {
+      if (!isCell(x, y)) continue;
+      const ns = cellNeighbours(x, y);
+      const links = ns.filter((n) => passageOpen(x, y, n)).length;
+      if (links > 1) continue;
+      const closed = shuffle(ns.filter((n) => !passageOpen(x, y, n)), rand);
+      if (closed.length > 0) open((x + closed[0].x) / 2, (y + closed[0].y) / 2);
+    }
+  }
+
+  // 3. Extra loops, fewer at higher complexity.
+  const pLoop = 0.05 + 0.35 * (1 - Math.max(0, Math.min(1, complexity)));
+  for (const y of cellYs) {
+    for (const x of cellXs) {
+      if (!isCell(x, y)) continue;
+      for (const n of [{ x: x + 2, y }, { x, y: y + 2 }]) {
+        if (!isCell(n.x, n.y) || passageOpen(x, y, n)) continue;
+        if (rand() < pLoop) open((x + n.x) / 2, (y + n.y) / 2);
+      }
+    }
+  }
+}
+
+/**
+ * Opens the one-tile ring around the Ghost House (the corridor enemies leave
+ * through) and links the centre column to its mirror image on a few rows so
+ * the two halves connect. Applied to the left half before mirroring.
+ */
+function openRingAndCrossings(grid: Grid, rows: number, cols: number, anchors: Anchors): void {
+  const leftMax = Math.floor(cols / 2) - 1;
+  const { x: bx, y: by, width: bw, height: bh } = anchors.ghostHouseBounds;
+  const setEmpty = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x > leftMax || y >= rows) return;
+    if (grid[y][x] === 'wall') grid[y][x] = 'empty';
+  };
+  for (let x = bx - 1; x <= bx + bw; x++) {
+    setEmpty(x, by - 1);
+    setEmpty(x, by + bh);
+  }
+  for (let y = by - 1; y <= by + bh; y++) setEmpty(bx - 1, y);
+
+  // Centre crossings: open the centre column on the first and last cell rows
+  // and on Kiro's row (the mirror copies it, making a two-tile opening).
+  const lastCellRow = rows - 2 - ((rows - 2) % 2 === 0 ? 1 : 0);
+  for (const y of [1, lastCellRow, anchors.kiroStart.y]) {
+    for (let x = leftMax; x >= 1; x--) {
+      if (grid[y][x] === 'empty' && x !== leftMax) break;
+      setEmpty(x, y);
+    }
+  }
+}
+
+/**
+ * Joins every navigable component to the one containing Kiro's start by
+ * carving L-shaped corridors in the left half (mirrored to the right), so the
+ * maze is fully connected by construction. Paths never cross the Ghost House.
+ * Returns false only if some component could not be joined.
+ */
+function connectComponents(grid: Grid, rows: number, cols: number, anchors: Anchors): boolean {
+  const leftMax = Math.floor(cols / 2) - 1;
+  const { x: bx, y: by, width: bw, height: bh } = anchors.ghostHouseBounds;
+  const inHouse = (x: number, y: number) => x >= bx && x < bx + bw && y >= by && y < by + bh;
+
+  for (let guard = 0; guard < 200; guard++) {
+    // Label components.
+    const label: number[][] = Array.from({ length: rows }, () => Array(cols).fill(-1));
+    let count = 0;
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        if (label[y][x] !== -1 || !isNavigable(grid[y][x])) continue;
+        const q = [{ x, y }];
+        label[y][x] = count;
+        while (q.length) {
+          const c = q.pop()!;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = c.x + dx;
+            const ny = c.y + dy;
+            if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+            if (label[ny][nx] !== -1 || !isNavigable(grid[ny][nx])) continue;
+            label[ny][nx] = count;
+            q.push({ x: nx, y: ny });
+          }
+        }
+        count++;
+      }
+    }
+    const main = label[anchors.kiroStart.y][anchors.kiroStart.x];
+    if (count <= 1 || main === -1) return main !== -1;
+
+    // Nearest (main, other) pair of left-half tiles with a house-free L path.
+    const mainTiles: { x: number; y: number }[] = [];
+    const otherTiles: { x: number; y: number }[] = [];
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x <= leftMax; x++) {
+        if (label[y][x] === -1) continue;
+        (label[y][x] === main ? mainTiles : otherTiles).push({ x, y });
+      }
+    }
+    if (otherTiles.length === 0) return true; // only right-half-only parts left: mirrored already
+    let best: { a: { x: number; y: number }; b: { x: number; y: number }; d: number; path: { x: number; y: number }[] } | null = null;
+    for (const b of otherTiles) {
+      for (const a of mainTiles) {
+        const d = Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+        if (best && d >= best.d) continue;
+        for (const horizontalFirst of [true, false]) {
+          const path: { x: number; y: number }[] = [];
+          const corner = horizontalFirst ? { x: b.x, y: a.y } : { x: a.x, y: b.y };
+          const walk = (from: { x: number; y: number }, to: { x: number; y: number }) => {
+            const sx = Math.sign(to.x - from.x);
+            const sy = Math.sign(to.y - from.y);
+            let x = from.x;
+            let y = from.y;
+            while (x !== to.x || y !== to.y) {
+              if (x !== to.x) x += sx;
+              else y += sy;
+              path.push({ x, y });
+            }
+          };
+          walk(a, corner);
+          walk(corner, b);
+          if (path.some((p) => inHouse(p.x, p.y))) continue;
+          best = { a, b, d, path };
+          break;
+        }
+      }
+    }
+    if (!best) return false;
+    for (const p of best.path) {
+      if (grid[p.y][p.x] === 'wall') {
+        grid[p.y][p.x] = 'empty';
+        grid[p.y][cols - 1 - p.x] = 'empty';
+      }
+    }
+  }
+  return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -376,36 +510,11 @@ function populateDots(grid: Grid, rows: number, cols: number, anchors: Anchors):
 // ---------------------------------------------------------------------------
 
 /**
- * Returns a measure of how "isolated" a tile is — the Manhattan distance to
- * the nearest wall (or grid edge) in all four directions. Higher = more open.
- * We rank candidates by this value descending, so corner-pocket tiles float up.
- */
-function isolationScore(grid: Grid, rows: number, cols: number, x: number, y: number): number {
-  let minDist = Infinity;
-  const dirs = [
-    { dx: 1, dy: 0 },
-    { dx: -1, dy: 0 },
-    { dx: 0, dy: 1 },
-    { dx: 0, dy: -1 },
-  ];
-  for (const { dx, dy } of dirs) {
-    let dist = 0;
-    let nx = x + dx;
-    let ny = y + dy;
-    while (nx >= 0 && nx < cols && ny >= 0 && ny < rows && grid[ny][nx] !== 'wall') {
-      dist++;
-      nx += dx;
-      ny += dy;
-    }
-    if (dist < minDist) minDist = dist;
-  }
-  return minDist === Infinity ? 0 : minDist;
-}
-
-/**
- * Selects `pelletCount` navigable tiles from the four quadrant corners,
- * ranked by isolation score (distance from nearest wall). Returns their
- * positions and marks them as 'power-pellet' in the grid.
+ * Places `pelletCount` power pellets in corner-like spots: pellets are dealt
+ * round-robin to the four quadrants, and each goes on the dot tile closest
+ * (Manhattan distance) to its quadrant's outer corner that is at least 3 tiles
+ * from every pellet already placed. Deterministic for a given layout.
+ * Returns their positions and marks them as 'power-pellet' in the grid.
  */
 function placePowerPellets(
   grid: Grid,
@@ -415,45 +524,40 @@ function placePowerPellets(
 ): { x: number; y: number }[] {
   const midX = Math.floor(cols / 2);
   const midY = Math.floor(rows / 2);
-
-  // Four quadrant regions (not including exact midpoints).
   const quadrants = [
-    { minX: 0, maxX: midX, minY: 0, maxY: midY },
-    { minX: midX, maxX: cols, minY: 0, maxY: midY },
-    { minX: 0, maxX: midX, minY: midY, maxY: rows },
-    { minX: midX, maxX: cols, minY: midY, maxY: rows },
+    { minX: 0, maxX: midX, minY: 0, maxY: midY, cx: 0, cy: 0 },
+    { minX: midX, maxX: cols, minY: 0, maxY: midY, cx: cols - 1, cy: 0 },
+    { minX: 0, maxX: midX, minY: midY, maxY: rows, cx: 0, cy: rows - 1 },
+    { minX: midX, maxX: cols, minY: midY, maxY: rows, cx: cols - 1, cy: rows - 1 },
   ];
 
-  // Gather navigable candidates per quadrant.
-  const allCandidates: { x: number; y: number; score: number }[] = [];
-
-  for (const q of quadrants) {
-    const candidates: { x: number; y: number; score: number }[] = [];
+  // Candidates per quadrant, nearest to the corner first (ties: row, column).
+  const lists = quadrants.map((q) => {
+    const c: { x: number; y: number; d: number }[] = [];
     for (let y = q.minY; y < q.maxY; y++) {
       for (let x = q.minX; x < q.maxX; x++) {
-        // Only dot tiles are eligible (empty = kiroStart or tunnel exits, skip)
-        if (grid[y][x] !== 'dot') continue;
-        candidates.push({ x, y, score: isolationScore(grid, rows, cols, x, y) });
+        if (grid[y][x] === 'dot') c.push({ x, y, d: Math.abs(x - q.cx) + Math.abs(y - q.cy) });
       }
     }
-    // Sort descending by isolation, pick the best candidate from this quadrant.
-    candidates.sort((a, b) => b.score - a.score);
-    allCandidates.push(...candidates);
-  }
-
-  // Deduplicate, pick top pelletCount.
-  allCandidates.sort((a, b) => b.score - a.score);
+    return c.sort((a, b) => a.d - b.d || a.y - b.y || a.x - b.x);
+  });
 
   const positions: { x: number; y: number }[] = [];
-  const seen = new Set<string>();
+  const farEnough = (x: number, y: number, min: number) =>
+    positions.every((p) => Math.abs(p.x - x) + Math.abs(p.y - y) >= min);
 
-  for (const c of allCandidates) {
-    if (positions.length >= pelletCount) break;
-    const key = `${c.x},${c.y}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    positions.push({ x: c.x, y: c.y });
-    grid[c.y][c.x] = 'power-pellet';
+  for (const min of [3, 1]) {
+    for (let i = 0, misses = 0; positions.length < pelletCount && misses < 4; i++) {
+      const list = lists[i % 4];
+      const pick = list.find((c) => grid[c.y][c.x] === 'dot' && farEnough(c.x, c.y, min));
+      if (!pick) {
+        misses++;
+        continue;
+      }
+      misses = 0;
+      positions.push({ x: pick.x, y: pick.y });
+      grid[pick.y][pick.x] = 'power-pellet';
+    }
   }
 
   return positions;
@@ -553,15 +657,20 @@ export function generateMaze(options: MazeGeneratorOptions): MazeLayout {
     const rand = createPRNG(seed);
     const grid: Grid = createGrid(rows, cols, 'wall');
 
-    // 1. DFS carve left half.
-    dfsCarveLeft(grid, rows, cols, complexity, rand, anchors);
+    // 1. Carve the left half as a looping lattice maze, then open the ring
+    //    around the Ghost House and the centre crossings.
+    carveLatticeLeft(grid, rows, cols, complexity, rand, anchors);
+    openRingAndCrossings(grid, rows, cols, anchors);
 
     // 2. Mirror to right half.
     mirrorLeftToRight(grid, rows, cols);
 
-    // 3. Stamp fixed anchors (overwrites whatever DFS produced).
+    // 3. Stamp fixed anchors (overwrites whatever the carver produced).
     stampGhostHouse(grid, anchors);
     stampTunnelsAndStart(grid, anchors);
+
+    // 3b. Join any disconnected parts (e.g. tunnel exits, Kiro's start).
+    if (!connectComponents(grid, rows, cols, anchors) && attempt < MAX_ATTEMPTS - 1) continue;
 
     // 4. Connectivity enforcement (single-pass correction).
     const connected = enforceConnectivity(grid, rows, cols, anchors);

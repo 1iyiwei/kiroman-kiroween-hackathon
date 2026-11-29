@@ -524,8 +524,36 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - Explain that missing files fall back to placeholder shapes and that wall style comes from `wallColor`
     - _Requirements: 13.24_
 
-- [-] 28. Final checkpoint — Ensure all tests pass
+- [x] 28. Final checkpoint — Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
+- [x] 29. Redesign Kiro and enemy skins
+  - [x] 29.1 Generate Kiro ghost icon and evil Pac-Man enemy sprites for all themes with `scripts/generate-character-skins.py`
+    - _Requirements: 14.1, 14.3_
+  - [x] 29.2 Update `Renderer.ts`: Kiro mirrors only; enemies turn to face direction; characters drawn at 1.3× tile size
+    - _Requirements: 14.2, 14.4, 14.5_
+- [x] 30. Configurable maze size and game speed
+  - [x] 30.1 Add maze size presets, `MazeSize`, `resolveMazeSize`, `parseMazeSize`, and `core/geometry.ts`; derive anchors from dimensions
+    - _Requirements: 15.1, 15.2_
+  - [x] 30.2 Web: `?size=`, viewport default, M key; `?speed=` with sub-stepped loop
+    - _Requirements: 15.3, 15.4_
+  - [x] 30.3 Window-proportional HUD and overlay text with fit-to-width
+    - _Requirements: 15.5_
+  - [x] 30.4 Tests for presets and custom sizes (`core/MazeSize.test.ts`)
+    - _Requirements: 15.1, 15.2_
+- [x] 31. Pause and theme switching while paused
+  - [x] 31.1 Add `paused` transitions to `GameState.ts` and `pause`/`resume`/`togglePause` to `GameCore`
+    - _Requirements: 16.1, 16.2, 16.3_
+  - [x] 31.2 Web: P/Escape keys, Pause and Theme buttons, auto-pause on hidden tab, paused overlay hints, `?theme=`
+    - _Requirements: 16.4, 16.5, 16.6_
+  - [x] 31.3 Tests for pause (`core/Pause.test.ts`)
+    - _Requirements: 16.1, 16.2, 16.3, 16.4_
+- [x] 32. Pac-Man-style maze carving and wall outlines
+  - [x] 32.1 Lattice carving, dead-end removal, loops, Ghost House ring, centre crossings, component joining, corner power pellets
+    - _Requirements: 17.1, 17.2, 17.3, 17.4_
+  - [x] 32.2 Replace per-tile wall boxes with `computeWallOutline` and seamless fill; darker Thanksgiving palette
+    - _Requirements: 17.5_
+  - [x] 32.3 Tests for wall outline geometry (`web/WallRenderer.test.ts`)
+    - _Requirements: 17.5_
 
 ## Notes
 
@@ -591,7 +619,9 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     { "id": 42, "tasks": ["23.4", "23.5", "24.1", "25.5"] },
     { "id": 43, "tasks": ["24.2", "26.1"] },
     { "id": 44, "tasks": ["26.2", "27.1"] },
-    { "id": 45, "tasks": ["28"] }
+    { "id": 45, "tasks": ["28"] },
+    { "id": 46, "tasks": ["29.1", "30.1", "31.1", "32.1"] },
+    { "id": 47, "tasks": ["29.2", "30.2", "30.3", "30.4", "31.2", "31.3", "32.2", "32.3"] }
   ]
 }
 ```

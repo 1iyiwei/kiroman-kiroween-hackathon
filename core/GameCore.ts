@@ -65,6 +65,8 @@ import {
   createInitialGameState,
   updateGameState,
   getOverlayMessage,
+  transitionToPaused,
+  transitionFromPaused,
 } from './GameState.js';
 import type { GameStateData, GameInputEvent } from './GameState.js';
 import { ThemeRegistry } from './themes/ThemeRegistry.js';
@@ -348,6 +350,8 @@ export class GameCore implements IGameCore {
    */
   sendInput(event: InputEvent): void {
     if (event.type === 'direction') {
+      // Direction input is ignored while paused; only resume() continues.
+      if (this.gameState.status === 'paused') return;
       if (!VALID_DIRECTIONS.has(event.direction)) {
         // Silently ignore invalid direction strings (design Error Handling section).
         return;
@@ -465,6 +469,32 @@ export class GameCore implements IGameCore {
     this.gameState = createInitialGameState();
     this.scoring.reset();
     this.pendingGameInput = null;
+  }
+
+  // -------------------------------------------------------------------------
+  // Pause
+  // -------------------------------------------------------------------------
+
+  /**
+   * Pauses a game that is playing, dying, or in a level transition. While
+   * paused, `tick()` changes nothing (timers, positions, and score are frozen)
+   * and direction input is ignored. Theme changes via `setTheme` are allowed
+   * and do not affect game state. No-op in other states.
+   */
+  pause(): void {
+    this.gameState = transitionToPaused(this.gameState);
+  }
+
+  /** Resumes a paused game exactly where it stopped. No-op when not paused. */
+  resume(): void {
+    this.gameState = transitionFromPaused(this.gameState);
+  }
+
+  /** Pauses or resumes. Returns true when the game is paused afterwards. */
+  togglePause(): boolean {
+    if (this.gameState.status === 'paused') this.resume();
+    else this.pause();
+    return this.gameState.status === 'paused';
   }
 
   // -------------------------------------------------------------------------

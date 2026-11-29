@@ -108,6 +108,12 @@ export interface IGameCore {
   /** Reset to a fresh game session. */
   reset(): void;
 
+  /** Pause a playing/dying/level-transition game; tick() then changes nothing. */
+  pause(): void;
+
+  /** Resume a paused game where it stopped. */
+  resume(): void;
+
   /** Activate a named theme. */
   setTheme(themeId: string): void;
 }

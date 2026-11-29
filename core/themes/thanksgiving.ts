@@ -41,9 +41,9 @@ const assets: ThemeAssets = {
     'assets/thanksgiving/food-cranberry-sauce.svg',
   ],
 
-  // Warm autumn color scheme.
-  backgroundColor: '#8B4513',
-  wallColor: '#FFA500',
+  // Warm autumn color scheme: dark walnut background, amber walls.
+  backgroundColor: '#1c0f06',
+  wallColor: '#e8912d',
 };
 
 // ---------------------------------------------------------------------------

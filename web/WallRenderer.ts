@@ -1,7 +1,11 @@
 /**
- * WallRenderer: draws maze walls as rounded neon segments.
+ * WallRenderer: draws maze walls as neon outlines, classic Pac-Man style.
  *
- * computeWallSegments is pure and takes only the tile grid (no color), so two
+ * Each connected wall area gets a translucent fill and a glowing outline
+ * drawn slightly inside its boundary. Only edges that face a non-wall tile
+ * are outlined, so a large wall block reads as one shape (no per-tile seams).
+ *
+ * computeWallOutline is pure and takes only the tile grid (no color), so two
  * Themes produce identical wall geometry (Req 13.18, 13.19). drawWalls applies
  * the theme's wallColor and optional mazeTileSet texture (Req 13.22).
  * All coordinates are logical units.
@@ -10,82 +14,81 @@
 import { TILE_SIZE } from '@core';
 import type { TileState } from '@core';
 
-/** Gap between a wall tile's edge and its drawn rounded rectangle. */
-export const WALL_INSET = 2;
-export const WALL_CORNER_RADIUS = 3;
+/** Distance of the outline from the wall's boundary, inside the wall. */
+export const WALL_INSET = 3;
 export const WALL_STROKE_WIDTH = 2;
 export const WALL_GLOW_BLUR = 6;
-export const WALL_FILL_ALPHA = 0.25;
+export const WALL_FILL_ALPHA = 0.18;
 export const WALL_TEXTURE_ALPHA = 0.3;
 
-export interface WallSegment {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  /** Corner radius; 0 for bridges. */
-  radius: number;
-  kind: 'tile' | 'bridge';
+/** One straight piece of wall outline, in logical units (maze origin). */
+export interface WallEdge {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
 }
 
-/** Inset rounded rectangles for each wall tile plus bridges to right/down wall neighbors. */
-export function computeWallSegments(tiles: readonly (readonly TileState[])[]): WallSegment[] {
-  const segments: WallSegment[] = [];
-  const isWall = (x: number, y: number): boolean => tiles[y]?.[x] === 'wall';
-  const inner = TILE_SIZE - 2 * WALL_INSET;
-  tiles.forEach((row, y) =>
-    row.forEach((tile, x) => {
-      if (tile !== 'wall') return;
-      const px = x * TILE_SIZE;
-      const py = y * TILE_SIZE;
-      segments.push({
-        x: px + WALL_INSET,
-        y: py + WALL_INSET,
-        w: inner,
-        h: inner,
-        radius: WALL_CORNER_RADIUS,
-        kind: 'tile',
-      });
-      if (isWall(x + 1, y)) {
-        segments.push({
-          x: px + TILE_SIZE - WALL_INSET,
-          y: py + WALL_INSET,
-          w: 2 * WALL_INSET,
-          h: inner,
-          radius: 0,
-          kind: 'bridge',
-        });
-      }
-      if (isWall(x, y + 1)) {
-        segments.push({
-          x: px + WALL_INSET,
-          y: py + TILE_SIZE - WALL_INSET,
-          w: inner,
-          h: 2 * WALL_INSET,
-          radius: 0,
-          kind: 'bridge',
-        });
-      }
-    }),
-  );
-  return segments;
-}
+const SIDES = [
+  { nx: 0, ny: -1 }, // top
+  { nx: 0, ny: 1 }, // bottom
+  { nx: -1, ny: 0 }, // left
+  { nx: 1, ny: 0 }, // right
+] as const;
 
-function tracePath(ctx: CanvasRenderingContext2D, segments: readonly WallSegment[], oy: number): void {
-  ctx.beginPath();
-  for (const s of segments) {
-    if (s.radius > 0) {
-      ctx.roundRect(s.x, s.y + oy, s.w, s.h, s.radius);
-    } else {
-      ctx.rect(s.x, s.y + oy, s.w, s.h);
+/**
+ * Outline segments for all wall tiles. A wall tile side is outlined when the
+ * neighbour on that side is not a wall (tiles outside the grid count as wall,
+ * so the outer border is outlined only on its inner side). Each segment ends
+ * are adjusted so outlines meet at convex and concave corners.
+ */
+export function computeWallOutline(tiles: readonly (readonly TileState[])[]): WallEdge[] {
+  const rows = tiles.length;
+  const cols = tiles[0]?.length ?? 0;
+  const isWall = (x: number, y: number): boolean =>
+    x < 0 || y < 0 || x >= cols || y >= rows || tiles[y][x] === 'wall';
+  const half = TILE_SIZE / 2;
+  const edges: WallEdge[] = [];
+
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      if (tiles[y][x] !== 'wall') continue;
+      const cx = x * TILE_SIZE + half;
+      const cy = y * TILE_SIZE + half;
+      for (const { nx, ny } of SIDES) {
+        if (isWall(x + nx, y + ny)) continue;
+        // Along-edge direction (perpendicular to the normal).
+        const tx = -ny;
+        const ty = nx;
+        // Line centre: offset from tile centre toward the open side.
+        const lx = cx + nx * (half - WALL_INSET);
+        const ly = cy + ny * (half - WALL_INSET);
+        const extent = (sign: 1 | -1): number => {
+          const ax = x + sign * tx;
+          const ay = y + sign * ty;
+          if (!isWall(ax, ay)) return half - WALL_INSET; // convex corner
+          if (isWall(ax + nx, ay + ny)) return half + WALL_INSET; // concave corner
+          return half; // straight run continues into the next tile
+        };
+        const e1 = extent(-1);
+        const e2 = extent(1);
+        edges.push({
+          x1: lx - tx * e1,
+          y1: ly - ty * e1,
+          x2: lx + tx * e2,
+          y2: ly + ty * e2,
+        });
+      }
     }
   }
+  return edges;
 }
 
 /**
- * Draws walls with a translucent fill, stroke and glow in `wallColor`.
- * `oy` is the vertical offset (HUD height). When `texture` is given it is
- * drawn clipped to the wall cells at 30% alpha. Canvas state is restored.
+ * Draws walls: translucent fill over all wall tiles, then the glowing outline
+ * in `wallColor`. `oy` is the vertical offset (HUD height). When `texture` is
+ * given it is drawn clipped to the wall cells at 30% alpha. Canvas state is
+ * restored afterwards.
  */
 export function drawWalls(
   ctx: CanvasRenderingContext2D,
@@ -94,35 +97,21 @@ export function drawWalls(
   oy: number,
   texture?: HTMLImageElement,
 ): void {
-  const segments = computeWallSegments(tiles);
-  if (segments.length === 0) return;
-
   ctx.save();
-  tracePath(ctx, segments, oy);
 
-  ctx.shadowColor = wallColor;
-  ctx.shadowBlur = WALL_GLOW_BLUR;
+  // Fill: one path of abutting tile rects, so blocks have no seams.
+  ctx.beginPath();
+  tiles.forEach((row, y) =>
+    row.forEach((tile, x) => {
+      if (tile === 'wall') ctx.rect(x * TILE_SIZE, oy + y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+    }),
+  );
   ctx.globalAlpha = WALL_FILL_ALPHA;
   ctx.fillStyle = wallColor;
   ctx.fill();
 
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = wallColor;
-  ctx.lineWidth = WALL_STROKE_WIDTH;
-  ctx.stroke();
-
-  // Reset shadow so other layers are unaffected.
-  ctx.shadowBlur = 0;
-  ctx.shadowColor = 'transparent';
-
   if (texture && texture.naturalWidth > 0 && texture.naturalHeight > 0) {
     ctx.save();
-    ctx.beginPath();
-    tiles.forEach((row, y) =>
-      row.forEach((tile, x) => {
-        if (tile === 'wall') ctx.rect(x * TILE_SIZE, oy + y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-      }),
-    );
     ctx.clip();
     ctx.globalAlpha = WALL_TEXTURE_ALPHA;
     const size = texture.naturalHeight;
@@ -135,5 +124,20 @@ export function drawWalls(
     );
     ctx.restore();
   }
+
+  // Outline with glow.
+  ctx.beginPath();
+  for (const e of computeWallOutline(tiles)) {
+    ctx.moveTo(e.x1, oy + e.y1);
+    ctx.lineTo(e.x2, oy + e.y2);
+  }
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = wallColor;
+  ctx.lineWidth = WALL_STROKE_WIDTH;
+  ctx.lineCap = 'round';
+  ctx.shadowColor = wallColor;
+  ctx.shadowBlur = WALL_GLOW_BLUR;
+  ctx.stroke();
+
   ctx.restore();
 }

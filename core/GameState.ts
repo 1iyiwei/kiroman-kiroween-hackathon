@@ -13,6 +13,7 @@
  *   playing ──(collision, lives > 0)──► dying ──(2s)──► playing
  *   playing ──(collision, lives = 0)──► game-over
  *   game-over ──(restart input)──► start
+ *   playing | dying | level-transition ──(pause)──► paused ──(resume)──► previous state
  *
  * Requirements: 6.1, 6.2, 6.3, 7.3
  */
@@ -46,6 +47,36 @@ export interface GameStateData {
    * it reaches 0.
    */
   levelTransitionTimer: number;
+  /**
+   * While `paused`, the state to return to on resume. The dying and
+   * level-transition timers are kept unchanged, so resuming continues exactly
+   * where the game stopped.
+   */
+  resumeStatus?: PausableStatus;
+}
+
+/** States that can be paused. */
+export type PausableStatus = 'playing' | 'dying' | 'level-transition';
+
+/** True when `status` can be paused. */
+export function isPausable(status: GameStatus): status is PausableStatus {
+  return status === 'playing' || status === 'dying' || status === 'level-transition';
+}
+
+/**
+ * Pauses a `playing`, `dying`, or `level-transition` game. Any other state is
+ * returned unchanged.
+ */
+export function transitionToPaused(state: GameStateData): GameStateData {
+  if (!isPausable(state.status)) return state;
+  return { ...state, status: 'paused', resumeStatus: state.status };
+}
+
+/** Resumes a paused game to the state it was paused from. Otherwise a no-op. */
+export function transitionFromPaused(state: GameStateData): GameStateData {
+  if (state.status !== 'paused' || !state.resumeStatus) return state;
+  const { resumeStatus, ...rest } = state;
+  return { ...rest, status: resumeStatus };
 }
 
 // ---------------------------------------------------------------------------

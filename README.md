@@ -17,7 +17,9 @@ Open the URL Vite prints, usually http://localhost:5173.
 - Start: press Space, an arrow key or WASD, or swipe on a touch device.
 - Move: arrow keys or WASD, or swipe.
 - Restart after Game Over: Space or swipe.
-- Cycle themes (Halloween, Thanksgiving, Christmas): T.
+- Pause / resume: P or Esc, or the **Pause** button (bottom right). The game also pauses when you switch away from the tab.
+- Cycle themes (Halloween, Thanksgiving, Christmas): T, or the **Theme** button. This works while paused and doesn't change the game state, so you can pause, pick a theme, and resume.
+- Start in a given theme: `?theme=thanksgiving` (or `halloween`, `christmas`).
 - Cycle maze size (small, medium, large): M. This starts a new game.
 
 ### Ghost pellets

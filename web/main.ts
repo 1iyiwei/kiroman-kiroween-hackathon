@@ -212,7 +212,9 @@ async function main(): Promise<void> {
     themeRegistry.setActive(id);
     themesById.set(id, themeRegistry.getActive());
   }
-  themeRegistry.setActive('halloween');
+  // Starting theme: `?theme=halloween|thanksgiving|christmas`, default Halloween.
+  const requestedTheme = new URLSearchParams(window.location.search).get('theme');
+  themeRegistry.setActive(requestedTheme && themesById.has(requestedTheme) ? requestedTheme : 'halloween');
 
   const theme = themeRegistry.getActive();
   core.setTheme(theme.id);
@@ -255,8 +257,33 @@ async function main(): Promise<void> {
     }
   }
 
+  function nextTheme(): void {
+    const ids = themeRegistry.list();
+    const nextId = ids[(ids.indexOf(themeRegistry.getActive().id) + 1) % ids.length];
+    void switchTheme(nextId);
+  }
+
+  // Pause: P / Escape / the Pause button. Theme switching works while paused
+  // and does not change game state. The game also pauses when the tab is hidden.
+  const pauseBtn = document.getElementById('btn-pause') as HTMLButtonElement | null;
+  const themeBtn = document.getElementById('btn-theme') as HTMLButtonElement | null;
+  function togglePause(): void {
+    core.togglePause();
+  }
+  // Buttons lose focus after a click so Space/arrow keys keep driving the game.
+  pauseBtn?.addEventListener('click', () => { togglePause(); pauseBtn.blur(); });
+  themeBtn?.addEventListener('click', () => { nextTheme(); themeBtn.blur(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) core.pause();
+  });
+
   window.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+      e.preventDefault();
+      togglePause();
+      return;
+    }
     if (e.key === 'm' || e.key === 'M') {
       // Cycle maze size; this starts a fresh game at the start screen.
       // A custom size cycles to the first preset.
@@ -271,9 +298,7 @@ async function main(): Promise<void> {
       return;
     }
     if (e.key !== 't' && e.key !== 'T') return;
-    const ids = themeRegistry.list();
-    const nextId = ids[(ids.indexOf(themeRegistry.getActive().id) + 1) % ids.length];
-    void switchTheme(nextId);
+    nextTheme();
   });
 
   // Latest snapshot status, used by Space to start/restart.
@@ -299,6 +324,11 @@ async function main(): Promise<void> {
       remaining -= step;
     }
     latest = snapshot;
+    if (pauseBtn) {
+      const paused = snapshot.status === 'paused';
+      pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+      pauseBtn.disabled = !paused && !['playing', 'dying', 'level-transition'].includes(snapshot.status);
+    }
     const activeTheme = themeRegistry.getActive();
     renderer.draw(snapshot, activeTheme);
     hud.update(snapshot.hud, snapshot.pendingEvents);
