@@ -611,6 +611,8 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
   - _Requirements: 20.1_
 
 - [ ] 44. Build the debug APK and test on a phone (needs JDK 21 / Android Studio)
+  - Done on a Moto G Stylus 5G (Android 14, WebView 158): launch, full screen, cutout spacing, screen-filling maze (20×41), swipes, tap to start and pause, pause menu (Resume, Theme, Sound, Music), Back, background pause, rotation bridge, upright rendering at a simulated 90°, 91 fps after the rendering fix
+  - Remaining: physical rotation by hand at all four orientations; sound by ear
   - Check: rotation keeps the game running and turns characters, HUD and menu upright; swipes; tap to pause; Back; background pause; audio; cutout spacing
   - _Requirements: 20.1, 20.2, 20.4, 20.5, 20.7, 20.9, 20.10, 20.11, 20.12_
 - [ ] 45. Publish to Google Play (release signing, store listing)

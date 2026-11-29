@@ -90,6 +90,13 @@ export function chooseFrightenedSprite(
  */
 export const CHARACTER_SCALE = 1.3;
 
+/**
+ * SVG sprites are rasterized once into bitmaps this many times their natural
+ * size (64-unit frames become 128 px). Drawing SVG images every frame is far
+ * too slow on phones.
+ */
+export const SPRITE_RASTER_SCALE = 2;
+
 export class Renderer {
   private width = MAZE_COLS * TILE_SIZE;
   private height: number;
@@ -148,19 +155,90 @@ export class Renderer {
     this.assets = assets;
   }
 
+  /**
+   * Background and walls never change during a level, and drawing the
+   * glowing walls (canvas shadow blur) every frame is far too slow on
+   * phones, so they are drawn once into this layer and copied each frame.
+   */
+  private staticLayer: HTMLCanvasElement | null = null;
+  private staticKey = '';
+  /** Bitmap copies of SVG sprites (see SPRITE_RASTER_SCALE). */
+  private readonly rasters = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
+
   draw(snapshot: GameSnapshot, theme: Theme): void {
     this.width = snapshot.maze.width * TILE_SIZE;
     this.height = snapshot.maze.height * TILE_SIZE + this.hudHeight;
     const s = this.ctx.canvas.width / this.width;
+    if (!this.drawStaticLayer(snapshot, theme, s)) {
+      this.ctx.setTransform(s, 0, 0, s, 0, 0);
+      this.drawBackground(theme);
+      this.drawMaze(snapshot, theme);
+    }
     this.ctx.setTransform(s, 0, 0, s, 0, 0);
-    this.drawBackground(theme);
-    this.drawMaze(snapshot, theme);
     this.drawDots(snapshot, theme);
     this.drawPowerPellets(snapshot, theme);
     this.drawGhostPellets(snapshot, theme);
     this.drawEnemies(snapshot, theme);
     this.drawKiro(snapshot, theme);
     this.drawHud(snapshot);
+  }
+
+  /**
+   * Copies the cached background-and-walls layer to the canvas, rebuilding
+   * it when the maze, theme, assets or canvas size change. Returns false
+   * when no offscreen canvas is available (the caller then draws directly).
+   */
+  private drawStaticLayer(snapshot: GameSnapshot, theme: Theme, s: number): boolean {
+    const target = this.ctx.canvas;
+    if (typeof document === 'undefined' || !target) return false;
+    const tiles = snapshot.maze.tiles;
+    let walls = 0;
+    for (const row of tiles) for (const t of row) if (t === 'wall') walls++;
+    const key = [
+      snapshot.maze.seed, snapshot.maze.width, snapshot.maze.height, walls,
+      theme.id, this.assets.has(theme.assets.mazeTileSet), target.width, target.height, this.hudHeight,
+    ].join('|');
+    if (key !== this.staticKey || !this.staticLayer) {
+      const layer = this.staticLayer ?? document.createElement('canvas');
+      layer.width = target.width;
+      layer.height = target.height;
+      const lctx = layer.getContext('2d');
+      if (!lctx) return false;
+      const main = this.ctx;
+      lctx.imageSmoothingEnabled = true;
+      lctx.imageSmoothingQuality = 'high';
+      lctx.setTransform(s, 0, 0, s, 0, 0);
+      // Draw with the layer's context by swapping it in temporarily.
+      (this as unknown as { ctx: CanvasRenderingContext2D }).ctx = lctx;
+      try {
+        this.drawBackground(theme);
+        this.drawMaze(snapshot, theme);
+      } finally {
+        (this as unknown as { ctx: CanvasRenderingContext2D }).ctx = main;
+      }
+      this.staticLayer = layer;
+      this.staticKey = key;
+    }
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.ctx.drawImage(this.staticLayer, 0, 0);
+    return true;
+  }
+
+  /** Bitmap copy of an SVG sprite, made on first use; null if that is not possible. */
+  private rasterOf(img: HTMLImageElement): HTMLCanvasElement | null {
+    const cached = this.rasters.get(img);
+    if (cached) return cached;
+    if (typeof document === 'undefined' || !(img.naturalWidth > 0)) return null;
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * SPRITE_RASTER_SCALE);
+    c.height = Math.round(img.naturalHeight * SPRITE_RASTER_SCALE);
+    const g = c.getContext('2d');
+    if (!g) return null;
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, 0, 0, c.width, c.height);
+    this.rasters.set(img, c);
+    return c;
   }
 
   // -------------------------------------------------------------------------
@@ -432,7 +510,11 @@ export class Renderer {
     dw: number,
     dh: number,
   ): void {
-    const { sx, size } = selectFrame(index, img.naturalWidth, img.naturalHeight);
-    this.ctx.drawImage(img, sx, 0, size, size, dx, dy, dw, dh);
+    const raster = this.rasterOf(img);
+    const src: CanvasImageSource = raster ?? img;
+    const w = raster ? raster.width : img.naturalWidth;
+    const h = raster ? raster.height : img.naturalHeight;
+    const { sx, size } = selectFrame(index, w, h);
+    this.ctx.drawImage(src, sx, 0, size, size, dx, dy, dw, dh);
   }
 }

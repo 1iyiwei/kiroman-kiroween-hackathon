@@ -2,7 +2,8 @@ package com.dragoniac.kiroman;
 
 import android.os.Build;
 import android.os.Bundle;
-import android.os.SystemClock;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Display;
 import android.view.OrientationEventListener;
 import android.view.Surface;
@@ -27,12 +28,24 @@ public class MainActivity extends BridgeActivity {
 
     /** Readings are rounded to this many degrees before being sent. */
     private static final int STEP_DEGREES = 5;
-    /** An unchanged reading is re-sent after this long (covers page reloads). */
+    /**
+     * The last reading is re-sent this often. OrientationEventListener only
+     * reports changes, so without this a phone held still (or lying flat)
+     * would never tell a freshly loaded page how it is turned.
+     */
     private static final long RESEND_MS = 1000;
 
     private OrientationEventListener orientationListener;
-    private int lastSent = Integer.MIN_VALUE;
-    private long lastSentAt = 0;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    /** Last reading; starts as "flat" (-1), which the web layer ignores. */
+    private int lastValue = -1;
+    private final Runnable resend = new Runnable() {
+        @Override
+        public void run() {
+            dispatchRotation(lastValue);
+            handler.postDelayed(this, RESEND_MS);
+        }
+    };
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -54,11 +67,14 @@ public class MainActivity extends BridgeActivity {
         if (orientationListener != null && orientationListener.canDetectOrientation()) {
             orientationListener.enable();
         }
+        handler.removeCallbacks(resend);
+        handler.postDelayed(resend, RESEND_MS);
     }
 
     @Override
     public void onPause() {
         if (orientationListener != null) orientationListener.disable();
+        handler.removeCallbacks(resend);
         super.onPause();
     }
 
@@ -94,11 +110,13 @@ public class MainActivity extends BridgeActivity {
         } else {
             value = ((degrees + displayRotationDegrees()) % 360) / STEP_DEGREES * STEP_DEGREES;
         }
-        long now = SystemClock.uptimeMillis();
-        if (value == lastSent && now - lastSentAt < RESEND_MS) return;
-        lastSent = value;
-        lastSentAt = now;
+        if (value == lastValue) return;
+        lastValue = value;
+        dispatchRotation(value);
+    }
 
+    /** Fires the `kiroman-device-rotation` window event in the WebView. */
+    private void dispatchRotation(int value) {
         if (getBridge() == null) return;
         final WebView webView = getBridge().getWebView();
         if (webView == null) return;

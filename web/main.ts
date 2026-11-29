@@ -401,6 +401,8 @@ async function main(): Promise<void> {
     nextTheme();
   });
 
+  /** Statuses seen by recent taps (debug hook). */
+  const tapLog: string[] = [];
   // Latest snapshot status, used by Space to start/restart.
   let latest: GameSnapshot | null = null;
   const input = new InputAdapter(core, {
@@ -410,6 +412,7 @@ async function main(): Promise<void> {
     onTap: deviceMode
       ? () => {
           const st = latest?.status ?? 'start';
+          tapLog.push(st);
           if (st === 'start' || st === 'game-over') input.sendDirection('left');
           else if (st !== 'paused') core.pause();
         }
@@ -431,8 +434,10 @@ async function main(): Promise<void> {
   if (deviceMode) {
     document.body.classList.add('device-mode');
     updateMenuLabels();
+    // pointerup, not click: in the Android WebView a tap on these buttons
+    // did not always produce a click event.
     const on = (id: string, fn: () => void) =>
-      document.getElementById(id)?.addEventListener('click', (ev) => {
+      document.getElementById(id)?.addEventListener('pointerup', (ev) => {
         ev.preventDefault();
         fn();
         updateMenuLabels();
@@ -473,6 +478,14 @@ async function main(): Promise<void> {
     });
   }
 
+  // Read-only hook for testing on devices (e.g. over Chrome DevTools):
+  // `window.__kiroman.status()` and `.rotation()`.
+  (window as unknown as { __kiroman?: unknown }).__kiroman = {
+    status: () => latest?.status ?? null,
+    taps: () => tapLog.splice(0),
+    rotation: () => rotation,
+  };
+
   let lastTime: number | null = null;
   let frameCount = 0;
   let lastViewport = availableViewport();
@@ -508,7 +521,8 @@ async function main(): Promise<void> {
         latest = snapshot;
       }
     }
-    if (menu) menu.hidden = !(deviceMode && snapshot.status === 'paused');
+    const showMenu = deviceMode && snapshot.status === 'paused';
+    if (menu && menu.hidden === showMenu) menu.hidden = !showMenu;
     // Safe-area insets can arrive after startup (Capacitor injects them), and
     // don't fire a resize event, so re-check them a few times a second.
     if (deviceMode && ++frameCount % 15 === 0) {

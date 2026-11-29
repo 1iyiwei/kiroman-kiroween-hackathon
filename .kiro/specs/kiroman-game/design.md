@@ -1172,3 +1172,13 @@ Skin and rendering tests (Requirement 13) are example-based or smoke tests where
 - **Input**: `InputAdapter` gains `onTap`. Swipes are unchanged because the maze is fixed to the screen.
 - **Device-mode UI** (`web/main.ts`, `index.html`): enabled when `Capacitor.isNativePlatform()` or `?device=1`. Hides the desktop button bar; tap pauses and shows a DOM pause menu rotated with CSS by `-rot`; `@capacitor/app` handles the back button and `appStateChange` (pause game, `AudioEngine.setSuspended`).
 - **Minimum version**: Capacitor 8 sets `minSdkVersion 24`; the Vite build targets Chrome 87+, which any Play-updated WebView on Android 7+ meets.
+
+### Rendering performance on phones (found in device testing)
+
+On a Moto G Stylus 5G (2023) the first build drew about 2 frames per second: the glowing walls (canvas `shadowBlur`) were redrawn every frame on a 1080×2214 canvas, and every sprite was drawn from an SVG image. Slow frames also delayed touch events past the tap limit, so taps did not pause. The Renderer now:
+- draws the background and walls once per maze into an offscreen layer (keyed by maze seed, size, wall count, theme, tile texture and canvas size) and copies it each frame;
+- rasterizes each SVG sprite once into a bitmap at 2× its natural size (`SPRITE_RASTER_SCALE`) and draws from that.
+
+Result on the same phone: about 91 frames per second, 9 ms median frame time, no janky frames. Pause-menu buttons act on `pointerup`, and the menu's `hidden` attribute is only written when it changes.
+
+`window.__kiroman` (`status()`, `rotation()`, `taps()`) is a read-only hook for device tests over Chrome DevTools.
