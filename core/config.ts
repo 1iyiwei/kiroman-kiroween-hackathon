@@ -68,11 +68,14 @@ export function parseMazeSize(text: string | null | undefined): MazeSize | null 
   return { cols: Number(m[1]), rows: Number(m[2]) };
 }
 
-/** Kiro's movement speed at Level 1, in tiles per second. */
-export const BASE_KIRO_SPEED = 7.5;
+/**
+ * Kiro's movement speed at Level 1, in tiles per second. 20% of the
+ * original 7.5 (Requirement 21.1); level scaling multiplies this.
+ */
+export const BASE_KIRO_SPEED = 1.5;
 
-/** Enemy base movement speed at Level 1, in tiles per second. */
-export const BASE_ENEMY_SPEED = 7.5;
+/** Enemy base movement speed at Level 1, in tiles per second (20% of the original 7.5). */
+export const BASE_ENEMY_SPEED = 1.5;
 
 /** Frightened Mode duration at Level 1, in seconds. */
 export const BASE_FRIGHTENED_DURATION = 7.0;

@@ -368,3 +368,10 @@ Kiroman is a cross-platform game based on classic Pac-Man with a role reversal: 
 13. Device mode SHALL be testable in a browser with `?device=1` and `?rot=0|90|180|270`; `?size=fill` SHALL select the screen-filling maze size on the web.
 14. THE Android app SHALL use an icon showing the Kiro ghost.
 15. THE keyboard shortcut for sound on/off SHALL be N, because S moves Kiro down (WASD); this revises Requirement 18.10.
+
+### Requirement 21: Slower Default Pace and On-Screen Controls Help
+**User Story:** As a new player, I want a calmer default pace and to be told how to move on the start screen, so that the first level is approachable on both web and phone.
+#### Acceptance Criteria
+1. THE base movement speed of Kiro and the PacMan Enemies at Level 1 SHALL be 1.5 tiles per second (20% of the original 7.5), on web and Android; level scaling (Requirements 7 and 17 of the design) multiplies this base. Timers (frightened, ghost mode, release, chase/scatter) are unchanged and remain in seconds.
+2. THE start screen SHALL show how to move Kiro: on the web "ARROW KEYS, WASD OR SWIPE TO MOVE" and the keys for pause, theme, and sound; in device mode "SWIPE TO MOVE KIRO" and "TAP DURING PLAY TO PAUSE".
+3. AN enemy at a tile centre whose current direction leads into a wall SHALL choose a new open direction before moving; after a reversal, an enemy SHALL stop at its tile centre before choosing where to go (fix for enemies stuck against walls).

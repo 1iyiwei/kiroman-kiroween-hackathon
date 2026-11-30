@@ -386,8 +386,8 @@ The Halloween theme registers food items as: candy corn, ghost-shaped cookie, pu
 export const TILE_SIZE = 16;        // pixels
 export const MAZE_COLS = 28;
 export const MAZE_ROWS = 31;
-export const BASE_KIRO_SPEED = 7.5; // tiles/second at Level 1
-export const BASE_ENEMY_SPEED = 7.5;
+export const BASE_KIRO_SPEED = 1.5; // tiles/second at Level 1 (was 7.5; Requirement 21.1)
+export const BASE_ENEMY_SPEED = 1.5;
 export const BASE_FRIGHTENED_DURATION = 7.0;   // seconds
 export const FRIGHTENED_STEP = 0.5;             // seconds per level
 export const MIN_FRIGHTENED_DURATION = 2.0;
@@ -1179,6 +1179,8 @@ On a Moto G Stylus 5G (2023) the first build drew about 2 frames per second: the
 - draws the background and walls once per maze into an offscreen layer (keyed by maze seed, size, wall count, theme, tile texture and canvas size) and copies it each frame;
 - rasterizes each SVG sprite once into a bitmap at 2× its natural size (`SPRITE_RASTER_SCALE`) and draws from that.
 
-Result on the same phone: about 91 frames per second, 9 ms median frame time, no janky frames. Pause-menu buttons act on `pointerup`, and the menu's `hidden` attribute is only written when it changes.
+Result on the same phone: about 91 frames per second, 9 ms median frame time, no janky frames.
+
+Follow-up from an Amazon Fire tablet (KFTUWI, Fire OS / Android 11, Amazon WebView 150, 800×1280 CSS px at DPR 1.5): dots and pellets are now drawn into a cached items layer (walls plus collectibles, rebuilt only when something is eaten or the view rotates), and sprites are rasterized at their exact on-screen pixel size, so each frame is one full-canvas copy plus the characters. Main-thread drawing fell from about 25% to 8%. That WebView caps any animated canvas, of any size and with or without `desynchronized`, at about 30 fps (a blank page runs at 60), so the game runs at that ceiling there; movement is time-based, so speed is unaffected. Pause-menu buttons act on `pointerup`, and the menu's `hidden` attribute is only written when it changes.
 
 `window.__kiroman` (`status()`, `rotation()`, `taps()`) is a read-only hook for device tests over Chrome DevTools.

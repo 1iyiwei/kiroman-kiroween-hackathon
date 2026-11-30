@@ -81,7 +81,8 @@ describe('game events', () => {
     const core = new GameCore({ mazeSize: 'small' });
     const lives = core.tick(16).lives;
     core.sendInput({ type: 'direction', direction: 'left' });
-    const { events, last } = run(core, 400_000, 16, true);
+    // The run stops at game over; the limit only guards against a hang.
+    const { events, last } = run(core, 3_000_000, 16, true);
     expect(last.status).toBe('game-over');
     const deaths = types(events, 'death') as { type: 'death'; livesLeft: number }[];
     expect(deaths.length).toBeGreaterThanOrEqual(lives);

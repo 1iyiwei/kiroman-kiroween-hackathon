@@ -612,11 +612,20 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
 
 - [ ] 44. Build the debug APK and test on a phone (needs JDK 21 / Android Studio)
   - Done on a Moto G Stylus 5G (Android 14, WebView 158): launch, full screen, cutout spacing, screen-filling maze (20×41), swipes, tap to start and pause, pause menu (Resume, Theme, Sound, Music), Back, background pause, rotation bridge, upright rendering at a simulated 90°, 91 fps after the rendering fix
+  - Also tested on an Amazon Fire tablet (KFTUWI, Android 11): 20×31 maze, all controls as on the phone, ~30 fps (WebView canvas cap)
   - Remaining: physical rotation by hand at all four orientations; sound by ear
   - Check: rotation keeps the game running and turns characters, HUD and menu upright; swipes; tap to pause; Back; background pause; audio; cutout spacing
   - _Requirements: 20.1, 20.2, 20.4, 20.5, 20.7, 20.9, 20.10, 20.11, 20.12_
 - [ ] 45. Publish to Google Play (release signing, store listing)
   - _Requirements: 20.1_
+
+- [x] 46. Slower default pace, start-screen controls help, stuck-enemy fix
+  - [x] 46.1 Set `BASE_KIRO_SPEED` and `BASE_ENEMY_SPEED` to 1.5 tiles/s
+    - _Requirements: 21.1_
+  - [x] 46.2 Start-screen movement and key hints (web and device mode)
+    - _Requirements: 21.2_
+  - [x] 46.3 Enemies re-choose a direction when blocked at a tile centre; stop at the centre after a reversal; regression test `core/systems/EnemyMovement.test.ts`
+    - _Requirements: 21.3_
 
 ## Notes
 
@@ -696,7 +705,8 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     { "id": 56, "tasks": ["40.2", "42"] },
     { "id": 57, "tasks": ["43"] },
     { "id": 58, "tasks": ["44"] },
-    { "id": 59, "tasks": ["45"] }
+    { "id": 59, "tasks": ["45"] },
+    { "id": 60, "tasks": ["46.1", "46.2", "46.3"] }
   ]
 }
 ```

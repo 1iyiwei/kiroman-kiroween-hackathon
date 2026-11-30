@@ -891,9 +891,31 @@ function _moveInMaze(
   let remaining = pixelStep;
 
   while (remaining > 0) {
+    // At a tile centre, never head into a wall: the direction may have been
+    // set from outside (chase/scatter reversal, leaving the Ghost House).
+    // Without this check the enemy slid into the wall, snapped back, and
+    // repeated forever.
+    if (enemy.pixelOffsetX === 0 && enemy.pixelOffsetY === 0 && !canEnemyAdvance(maze, enemy)) {
+      const target = computeTargetTile(enemy, kiroState, allEnemies);
+      enemy.currentDirection = chooseDirection(maze, enemy.tileX, enemy.tileY, enemy.currentDirection, target);
+      if (!canEnemyAdvance(maze, enemy)) return; // boxed in: wait
+    }
+
     const axis = movingAxis(enemy.currentDirection);
     const sign = axisSign(enemy.currentDirection);
     const currentOffset = axis === 'x' ? enemy.pixelOffsetX : enemy.pixelOffsetY;
+
+    // After a reversal the enemy heads back toward its tile centre: stop
+    // there first, so the centre check above can pick a valid direction.
+    if (currentOffset !== 0 && Math.sign(currentOffset) !== sign) {
+      const back = Math.min(remaining, Math.abs(currentOffset));
+      remaining -= back;
+      const next = Math.abs(currentOffset) - back < 1e-9 ? 0 : currentOffset + sign * back;
+      if (axis === 'x') enemy.pixelOffsetX = next;
+      else enemy.pixelOffsetY = next;
+      continue;
+    }
+
     const progress = Math.abs(currentOffset);
     const distToNextBoundary = TILE_SIZE - progress;
     const step = Math.min(remaining, distToNextBoundary);
@@ -925,10 +947,10 @@ function _moveInMaze(
         continue;
       }
 
-      // Advance tile.
+      // Advance tile. (Only reachable after a mid-tile direction change;
+      // the centre check above re-chooses the direction next iteration.)
       if (!isPassableForEnemy(maze, nextX, nextY)) {
-        // Blocked — stop.
-        remaining = 0;
+        remaining += excess;
         continue;
       }
 
@@ -947,6 +969,14 @@ function _moveInMaze(
       );
     }
   }
+}
+
+/** True when the tile ahead of the enemy (in its current direction) can be entered. */
+function canEnemyAdvance(maze: MazeLayout, enemy: EnemyState): boolean {
+  const { dx, dy } = dirDelta(enemy.currentDirection);
+  const nx = enemy.tileX + dx;
+  const ny = enemy.tileY + dy;
+  return findTunnelPair(maze, nx, ny) !== null || isPassableForEnemy(maze, nx, ny);
 }
 
 // ---------------------------------------------------------------------------

@@ -47,7 +47,7 @@ Each maze has 2 ghost pellets. Eating one puts Kiro into ghost mode for as long 
 
 ### Game speed
 
-Add `?speed=<multiplier>` to the URL to run the whole game faster or slower, for example `?speed=0.5` (half speed) or `?speed=1.5`. Movement, timers and animations all scale together. Values are clamped to 0.25–4; anything else uses 1. Combine it with the size: `?size=10x12&speed=0.75`.
+Kiro and the enemies start at 1.5 tiles per second on level 1 and speed up with each level. Add `?speed=<multiplier>` to the URL to run the whole game faster or slower, for example `?speed=0.5` (half speed) or `?speed=1.5`. Movement, timers and animations all scale together. Values are clamped to 0.25–4; anything else uses 1. Combine it with the size: `?size=10x12&speed=0.75`.
 
 ### Maze size
 

@@ -26,7 +26,7 @@ A holiday-themed, role-reversed take on Pac-Man, featuring the Kiro ghost as the
 
 ### How we built it
 
-We built Kiroman spec-first in Kiro IDE. We started with a Kiro spec: a requirements document with acceptance criteria, a design document with the architecture and 40+ correctness properties, and a task list. Kiro then worked through the tasks, running independent ones in parallel with sub-agents. Each later feature (ghost pellets, theme skins, maze sizes, pause, audio, animation, the Android app) was first added to the spec as a new requirement and task group, then implemented. The spec now has 20 requirements.
+We built Kiroman spec-first in Kiro IDE. We started with a Kiro spec: a requirements document with acceptance criteria, a design document with the architecture and 40+ correctness properties, and a task list. Kiro then worked through the tasks, running independent ones in parallel with sub-agents. Each later feature (ghost pellets, theme skins, maze sizes, pause, audio, animation, the Android app) was first added to the spec as a new requirement and task group, then implemented. The spec now has 21 requirements.
 
 The architecture is split for the "Skeleton Crew" category:
 
@@ -46,7 +46,7 @@ Everything visual and audible is generated, with no image or audio downloads:
 - **Walls:** drawn as glowing neon outlines in each theme's color.
 - **Music and sound effects:** synthesized live with the Web Audio API (theremin and organ for Halloween, plucked strings for Thanksgiving, bells and sleigh bells for Christmas).
 
-Vitest covers the core and web logic with 185 tests.
+Vitest covers the core and web logic with 188 tests.
 
 ### Challenges we ran into
 
@@ -59,6 +59,8 @@ Vitest covers the core and web logic with 185 tests.
 - **Phone-shaped mazes exposed generator gaps.** Tall 20×43 mazes showed solid wall slabs down the middle and a double bottom wall, which the web sizes had hidden. We added random centre crossings with a guaranteed maximum gap, and use odd row counts.
 - **Camera cutouts.** Apps targeting Android 15+ always draw edge to edge, so the game reads the safe-area insets that Capacitor and the WebView provide and fits the maze inside them.
 - **Fast on desktop, 2 fps on a phone.** On a real Android phone the first build drew about 2 frames per second, so the game crawled and taps arrived so late they looked like long presses. Desktop browsers had hidden it. The glowing walls were redrawn with a canvas blur every frame, and every sprite was drawn from SVG. We now draw the walls once per maze into a cached layer and turn each SVG into a bitmap once. The phone went from 2 to about 91 frames per second.
+- **Enemies stuck against walls.** When an enemy's direction was set from outside the pathfinder (a chase/scatter reversal, or leaving the Ghost House), it could point at a wall. It then slid into the wall, snapped back and repeated forever, so some Pac-Men seemed to freeze or wander aimlessly. Lowering the game speed made a test expose it. Enemies now pick an open direction whenever the way ahead is blocked, and a regression test checks that every released enemy keeps moving.
+- **Different devices, different limits.** On an Amazon Fire tablet the game ran at about 16 frames per second even after the phone fix. Profiling showed the time was in drawing the ~400 dots and pellets one by one, so they now go into a cached layer that is rebuilt only when something is eaten. Further tests showed that tablet's WebView caps any animated canvas at about 30 frames per second, even a blank one, so the game now runs at that ceiling there.
 - **Toolchain versions.** The newest Android Studio bundles Java 25, but the Gradle version Capacitor 8 uses runs on Java 24 at most, so the first build failed with an unsupported class file error. Building with JDK 21 fixed it.
 - **Flaky tests from random mazes.** Some tests depended on whichever maze was generated at the time. We pinned the clock in those tests so each run uses the same maze.
 - **Deployment.** The dev server only listens on localhost and newer Vite blocks unknown hostnames, so Render's port scan failed until we added a production `start` command bound to `0.0.0.0:$PORT` with Render hostnames allowed.
@@ -70,8 +72,8 @@ Vitest covers the core and web logic with 185 tests.
 - **Generated assets, tiny download:** the full game, with 42 SVG sprites and all music, ships as about 20 KB of gzipped JavaScript plus small SVGs. There are no audio files.
 - **New mechanics on a classic:** ghost pellets and ghost mode, plus a role reversal where the hunters are hungry Pac-Men.
 - **Fits any screen:** maze size presets or any custom size, an adjustable game speed, and swipe controls.
-- **Rotation that never disrupts play:** on Android the maze fills the screen and stays fixed while Kiro, the enemies, the HUD and the menu turn upright, so turning the phone never resets or shrinks the game.
-- **The spec stayed the source of truth:** it grew from the initial plan to 20 requirements as the game evolved, with 185 automated tests.
+- **Rotation that never disrupts play:** on Android phones and tablets the maze fills the screen and stays fixed while Kiro, the enemies, the HUD and the menu turn upright, so turning the phone never resets or shrinks the game.
+- **The spec stayed the source of truth:** it grew from the initial plan to 21 requirements as the game evolved, with 188 automated tests.
 
 ### What we learned
 
@@ -124,7 +126,7 @@ Your project must use Kiro. Name each product you used and what it does in your 
 
 The entire project was built via Kiro IDE.
 
-- **Specs:** the whole game is defined in a Kiro spec (`.kiro/specs/kiroman-game/`). It has a requirements document (20 requirements with acceptance criteria), a design document (architecture, interfaces and 40+ correctness properties) and a task list with a dependency graph. Every feature added after the first version was added to the spec first.
+- **Specs:** the whole game is defined in a Kiro spec (`.kiro/specs/kiroman-game/`). It has a requirements document (21 requirements with acceptance criteria), a design document (architecture, interfaces and 40+ correctness properties) and a task list with a dependency graph. Every feature added after the first version was added to the spec first.
 - **Spec task execution and sub-agents:** Kiro executed the task list and ran independent tasks in parallel with sub-agents (for example the renderer, HUD and input adapter at the same time, and the three theme skins at the same time).
 - **Agent chat in Kiro IDE:** used for iterative changes driven by play-testing feedback. Examples are ghost-mode rules, maze sizes, pause, audio, animation, the Render deployment and the Android app.
 - **Correctness properties (PBT):** the design defines the properties for property-based testing, and fast-check is set up in the project. Turning those properties into property tests is planned.

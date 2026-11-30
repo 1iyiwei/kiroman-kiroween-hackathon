@@ -34,8 +34,8 @@ describe('GameConfig constants', () => {
     expect(MAZE_ROWS).toBe(31);
   });
   it('has the correct base speeds', () => {
-    expect(BASE_KIRO_SPEED).toBe(7.5);
-    expect(BASE_ENEMY_SPEED).toBe(7.5);
+    expect(BASE_KIRO_SPEED).toBe(1.5);
+    expect(BASE_ENEMY_SPEED).toBe(1.5);
   });
   it('has the correct frightened duration config', () => {
     expect(BASE_FRIGHTENED_DURATION).toBe(7.0);

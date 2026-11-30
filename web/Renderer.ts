@@ -91,11 +91,12 @@ export function chooseFrightenedSprite(
 export const CHARACTER_SCALE = 1.3;
 
 /**
- * SVG sprites are rasterized once into bitmaps this many times their natural
- * size (64-unit frames become 128 px). Drawing SVG images every frame is far
- * too slow on phones.
+ * Largest frame size (device pixels) a sprite is rasterized at. SVG sprites
+ * are turned into bitmaps once per on-screen size, so each frame copies
+ * pixels 1:1 instead of decoding SVG or scaling (both too slow on phones and
+ * tablets).
  */
-export const SPRITE_RASTER_SCALE = 2;
+export const MAX_SPRITE_RASTER_PX = 256;
 
 export class Renderer {
   private width = MAZE_COLS * TILE_SIZE;
@@ -162,31 +163,43 @@ export class Renderer {
    */
   private staticLayer: HTMLCanvasElement | null = null;
   private staticKey = '';
-  /** Bitmap copies of SVG sprites (see SPRITE_RASTER_SCALE). */
-  private readonly rasters = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
+  /**
+   * Walls plus dots and pellets. Rebuilt only when something is eaten (or
+   * the walls layer changes), so a frame copies one bitmap instead of
+   * drawing hundreds of dots (Requirement 20; too slow on weak tablet GPUs).
+   */
+  private itemsLayer: HTMLCanvasElement | null = null;
+  private itemsKey = '';
+  /** Bitmap copies of SVG sprites, per on-screen frame size in device pixels. */
+  private readonly rasters = new WeakMap<HTMLImageElement, Map<number, HTMLCanvasElement>>();
+  /** Device pixels per logical unit for the current frame. */
+  private scale = 1;
 
   draw(snapshot: GameSnapshot, theme: Theme): void {
     this.width = snapshot.maze.width * TILE_SIZE;
     this.height = snapshot.maze.height * TILE_SIZE + this.hudHeight;
     const s = this.ctx.canvas.width / this.width;
+    this.scale = s;
     if (!this.drawStaticLayer(snapshot, theme, s)) {
       this.ctx.setTransform(s, 0, 0, s, 0, 0);
       this.drawBackground(theme);
       this.drawMaze(snapshot, theme);
+      this.drawDots(snapshot, theme);
+      this.drawPowerPellets(snapshot, theme);
+      this.drawGhostPellets(snapshot, theme);
     }
     this.ctx.setTransform(s, 0, 0, s, 0, 0);
-    this.drawDots(snapshot, theme);
-    this.drawPowerPellets(snapshot, theme);
-    this.drawGhostPellets(snapshot, theme);
     this.drawEnemies(snapshot, theme);
     this.drawKiro(snapshot, theme);
     this.drawHud(snapshot);
   }
 
   /**
-   * Copies the cached background-and-walls layer to the canvas, rebuilding
-   * it when the maze, theme, assets or canvas size change. Returns false
-   * when no offscreen canvas is available (the caller then draws directly).
+   * Copies the cached background, walls, dots and pellets to the canvas.
+   * The walls layer is rebuilt when the maze, theme, assets or canvas size
+   * change; the items layer (walls plus collectibles) also when something is
+   * eaten or the view rotates. Returns false when no offscreen canvas is
+   * available (the caller then draws everything directly).
    */
   private drawStaticLayer(snapshot: GameSnapshot, theme: Theme, s: number): boolean {
     const target = this.ctx.canvas;
@@ -218,26 +231,71 @@ export class Renderer {
       }
       this.staticLayer = layer;
       this.staticKey = key;
+      this.itemsKey = '';
+    }
+
+    let dots = 0;
+    let pellets = 0;
+    let ghostPellets = 0;
+    for (const row of tiles) {
+      for (const t of row) {
+        if (t === 'dot') dots++;
+        else if (t === 'power-pellet') pellets++;
+        else if (t === 'ghost-pellet') ghostPellets++;
+      }
+    }
+    const itemsKey = `${key}|${dots}|${pellets}|${ghostPellets}|${this.viewRotation}`;
+    if (itemsKey !== this.itemsKey || !this.itemsLayer) {
+      const layer = this.itemsLayer ?? document.createElement('canvas');
+      if (layer.width !== target.width) layer.width = target.width;
+      if (layer.height !== target.height) layer.height = target.height;
+      const lctx = layer.getContext('2d');
+      if (!lctx) return false;
+      lctx.setTransform(1, 0, 0, 1, 0, 0);
+      lctx.drawImage(this.staticLayer, 0, 0);
+      lctx.imageSmoothingEnabled = true;
+      lctx.imageSmoothingQuality = 'high';
+      lctx.setTransform(s, 0, 0, s, 0, 0);
+      const main = this.ctx;
+      (this as unknown as { ctx: CanvasRenderingContext2D }).ctx = lctx;
+      try {
+        this.drawDots(snapshot, theme);
+        this.drawPowerPellets(snapshot, theme);
+        this.drawGhostPellets(snapshot, theme);
+      } finally {
+        (this as unknown as { ctx: CanvasRenderingContext2D }).ctx = main;
+      }
+      this.itemsLayer = layer;
+      this.itemsKey = itemsKey;
     }
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
-    this.ctx.drawImage(this.staticLayer, 0, 0);
+    this.ctx.drawImage(this.itemsLayer, 0, 0);
     return true;
   }
 
-  /** Bitmap copy of an SVG sprite, made on first use; null if that is not possible. */
-  private rasterOf(img: HTMLImageElement): HTMLCanvasElement | null {
-    const cached = this.rasters.get(img);
+  /**
+   * Bitmap copy of an SVG sprite strip whose frames are `framePx` device
+   * pixels square, made on first use; null if that is not possible.
+   */
+  private rasterOf(img: HTMLImageElement, framePx: number): HTMLCanvasElement | null {
+    if (typeof document === 'undefined' || !(img.naturalWidth > 0) || !(img.naturalHeight > 0)) return null;
+    let bySize = this.rasters.get(img);
+    if (!bySize) {
+      bySize = new Map();
+      this.rasters.set(img, bySize);
+    }
+    const cached = bySize.get(framePx);
     if (cached) return cached;
-    if (typeof document === 'undefined' || !(img.naturalWidth > 0)) return null;
+    const frames = Math.max(1, Math.floor(img.naturalWidth / img.naturalHeight));
     const c = document.createElement('canvas');
-    c.width = Math.round(img.naturalWidth * SPRITE_RASTER_SCALE);
-    c.height = Math.round(img.naturalHeight * SPRITE_RASTER_SCALE);
+    c.width = frames * framePx;
+    c.height = framePx;
     const g = c.getContext('2d');
     if (!g) return null;
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = 'high';
     g.drawImage(img, 0, 0, c.width, c.height);
-    this.rasters.set(img, c);
+    bySize.set(framePx, c);
     return c;
   }
 
@@ -453,7 +511,16 @@ export class Renderer {
       lines.push('P OR ESC TO RESUME');
       lines.push('T TO CHANGE THEME');
     }
-    if (snapshot.status === 'start' && this.touchHints) lines.push('TAP DURING PLAY TO PAUSE');
+    // How to play (Requirement 21.2).
+    if (snapshot.status === 'start') {
+      if (this.touchHints) {
+        lines.push('SWIPE TO MOVE KIRO');
+        lines.push('TAP DURING PLAY TO PAUSE');
+      } else {
+        lines.push('ARROW KEYS, WASD OR SWIPE TO MOVE');
+        lines.push('P PAUSE   T THEME   N SOUND');
+      }
+    }
 
     // Lay the text out in the viewer's frame so it stays upright.
     const frame = userFrame(this.viewRotation, this.width, this.height);
@@ -510,7 +577,8 @@ export class Renderer {
     dw: number,
     dh: number,
   ): void {
-    const raster = this.rasterOf(img);
+    const framePx = Math.max(8, Math.min(MAX_SPRITE_RASTER_PX, Math.ceil(Math.max(dw, dh) * this.scale)));
+    const raster = this.rasterOf(img, framePx);
     const src: CanvasImageSource = raster ?? img;
     const w = raster ? raster.width : img.naturalWidth;
     const h = raster ? raster.height : img.naturalHeight;
