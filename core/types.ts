@@ -116,6 +116,13 @@ export type GameEvent =
   | { type: 'level-start'; level: number }
   | { type: 'frightened-end' }
   | { type: 'ghost-mode-end' }
+  /**
+   * Tick of the end-of-Frightened-Mode warning, emitted each time the flash
+   * toggles. `normal` is true when the enemies are shown in their normal form.
+   */
+  | { type: 'frightened-warning'; normal: boolean }
+  /** Same for Ghost Mode; `normal` is true when Kiro is shown solid. */
+  | { type: 'ghost-warning'; normal: boolean }
   | { type: 'pause' }
   | { type: 'resume' };
 

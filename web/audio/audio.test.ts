@@ -77,6 +77,10 @@ const ALL_EVENTS: GameEvent[] = [
   { type: 'level-start', level: 2 },
   { type: 'frightened-end' },
   { type: 'ghost-mode-end' },
+  { type: 'frightened-warning', normal: false },
+  { type: 'frightened-warning', normal: true },
+  { type: 'ghost-warning', normal: false },
+  { type: 'ghost-warning', normal: true },
   { type: 'pause' },
   { type: 'resume' },
 ];

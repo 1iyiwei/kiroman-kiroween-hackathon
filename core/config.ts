@@ -163,3 +163,37 @@ export function mazeComplexity(level: number): number {
 
 /** Combo points for successive enemy eats within one Power Pellet activation. */
 export const COMBO_POINTS: [200, 400, 800, 1600] = [200, 400, 800, 1600];
+
+// ---------------------------------------------------------------------------
+// End-of-mode warning (Frightened Mode and Ghost Mode)
+// ---------------------------------------------------------------------------
+/** Length of the end-of-mode warning, in seconds before the mode ends. */
+export const MODE_WARNING_SECONDS = 2.0;
+/** Seconds each phase of the warning flash lasts (power form, then normal form). */
+export const MODE_WARNING_FLASH_PERIOD = 0.2;
+
+/**
+ * Length of the warning for a level: MODE_WARNING_SECONDS, but never more
+ * than half the mode, so short late-level modes don't flash from the start.
+ */
+export function modeWarningSeconds(level: number): number {
+  return Math.min(MODE_WARNING_SECONDS, frightenedDuration(level) / 2);
+}
+
+/**
+ * Flash step for a mode with `secondsLeft` remaining, or null when the mode
+ * is inactive or not yet in its warning. The step counts down by one every
+ * MODE_WARNING_FLASH_PERIOD; a change of step is one tick of the warning.
+ */
+export function modeWarningStep(secondsLeft: number, level: number): number | null {
+  if (!(secondsLeft > 0) || secondsLeft > modeWarningSeconds(level)) return null;
+  return Math.floor(secondsLeft / MODE_WARNING_FLASH_PERIOD);
+}
+
+/**
+ * True when a flash step shows the normal form (odd steps); even steps show
+ * the power form (frightened enemy, translucent ghost-mode Kiro).
+ */
+export function modeWarningShowsNormal(step: number): boolean {
+  return step % 2 !== 0;
+}

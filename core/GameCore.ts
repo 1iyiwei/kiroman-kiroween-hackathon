@@ -28,6 +28,8 @@ import {
   kiroSpeedMultiplier,
   enemySpeedMultiplier,
   mazeComplexity,
+  modeWarningStep,
+  modeWarningShowsNormal,
 } from './config.js';
 import type { MazeSize } from './config.js';
 import { resolveMazeSize } from './config.js';
@@ -595,7 +597,13 @@ export class GameCore implements IGameCore {
     updateChaseScatterPhase(this.chaseScatterClock, enemyStates, dtSec, this.level);
 
     // 3b. Tick Ghost Mode. On expiry, relocate Kiro if resting on a wall tile.
-    if (tickGhostMode(this.kiro, dtSec)) {
+    const ghostStepBefore = modeWarningStep(this.kiro.state.ghostModeTimer, this.level);
+    const ghostExpired = tickGhostMode(this.kiro, dtSec);
+    const ghostStepAfter = modeWarningStep(this.kiro.state.ghostModeTimer, this.level);
+    if (ghostStepAfter !== null && ghostStepAfter !== ghostStepBefore) {
+      this.gameEvents.push({ type: 'ghost-warning', normal: modeWarningShowsNormal(ghostStepAfter) });
+    }
+    if (ghostExpired) {
       this.gameEvents.push({ type: 'ghost-mode-end' });
       const ks = this.kiro.state;
       const dest = pushOutOfWall(this.mazeLayout, ks.tileX, ks.tileY);
@@ -684,7 +692,12 @@ export class GameCore implements IGameCore {
 
     // 8. Update frightened timers. Report when the last frightened enemy recovers.
     const wasFrightened = enemyStates.some((e) => e.mode === 'frightened');
+    const frightStepBefore = modeWarningStep(this._frightenedSecondsLeft(enemyStates), this.level);
     updateFrightened(enemyStates, dtSec);
+    const frightStepAfter = modeWarningStep(this._frightenedSecondsLeft(enemyStates), this.level);
+    if (frightStepAfter !== null && frightStepAfter !== frightStepBefore) {
+      this.gameEvents.push({ type: 'frightened-warning', normal: modeWarningShowsNormal(frightStepAfter) });
+    }
     if (wasFrightened && !enemyStates.some((e) => e.mode === 'frightened')) {
       this.gameEvents.push({ type: 'frightened-end' });
     }
@@ -907,6 +920,15 @@ export class GameCore implements IGameCore {
   // -------------------------------------------------------------------------
   // Private — snapshot builder
   // -------------------------------------------------------------------------
+
+  /** Longest frightened time left among the enemies (0 when none is frightened). */
+  private _frightenedSecondsLeft(enemyStates: { mode: string; frightenedTimer: number }[]): number {
+    let left = 0;
+    for (const e of enemyStates) {
+      if (e.mode === 'frightened' && e.frightenedTimer > left) left = e.frightenedTimer;
+    }
+    return left;
+  }
 
   /** Positions of ghost pellets still present on the live tile grid. */
   private _collectGhostPelletPositions(): { x: number; y: number }[] {

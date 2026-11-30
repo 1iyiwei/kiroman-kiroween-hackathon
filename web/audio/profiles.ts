@@ -140,6 +140,19 @@ function makeSfx(lead: InstrumentName, root: string, minor: boolean): Partial<Re
     'ghost-mode-end': (ctx, out, t) => {
       glide(ctx, out, 'sine', midiToFreq(r + 31), midiToFreq(r + 12), t, 0.45, 0.6, 7);
     },
+    // End-of-mode warnings: a tick-tock that follows the visual flash. Frightened
+    // Mode gets a bright bell; Ghost Mode gets a soft sine sweep, so the two
+    // can be told apart when both are running.
+    'frightened-warning': (ctx, out, t, e) => {
+      const normal = e.type === 'frightened-warning' && e.normal;
+      play('bell', ctx, out, normal ? r + 26 : r + 31, t, 0.12, 0.7);
+    },
+    'ghost-warning': (ctx, out, t, e) => {
+      const normal = e.type === 'ghost-warning' && e.normal;
+      const hi = midiToFreq(r + 24);
+      const lo = midiToFreq(r + 12);
+      glide(ctx, out, 'sine', normal ? hi : lo, normal ? lo : hi, t, 0.16, 0.8);
+    },
     'eat-enemy': (ctx, out, t, e) => {
       const combo = e.type === 'eat-enemy' ? e.comboIndex : 0;
       const base = r + 12 + combo * 4;

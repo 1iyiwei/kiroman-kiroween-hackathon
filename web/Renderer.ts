@@ -18,14 +18,23 @@
  * Requirements: 8.1, 4.3, 5.5, 13.2, 13.3, 13.7, 13.8, 13.9, 13.20, 13.22
  */
 
-import { TILE_SIZE, MAZE_COLS, MAZE_ROWS, GHOST_MODE_ALPHA } from '@core';
+import {
+  TILE_SIZE,
+  MAZE_COLS,
+  MAZE_ROWS,
+  GHOST_MODE_ALPHA,
+  modeWarningStep,
+  modeWarningShowsNormal,
+} from '@core';
 // MAZE_COLS/MAZE_ROWS are only the initial size; draw() resizes from the snapshot.
 import type { Direction, EnemySnapshot, GameSnapshot, Theme } from '@core';
 import { cssPxToUnits, fitFontSize } from './canvasSizing.js';
 import type { TextScale } from './canvasSizing.js';
 
 import { drawWalls } from './WallRenderer';
-import { perceivedDirection, spriteAngle, userFrame } from './deviceRotation.js';
+import { perceivedDirection, spriteAngle, toUserFrame, userFrame } from './deviceRotation.js';
+import { placeCallouts } from './StartHints.js';
+import type { Rect } from './StartHints.js';
 import type { Rotation } from './deviceRotation.js';
 
 /** Loaded images keyed by asset path. Missing assets are simply absent. */
@@ -82,6 +91,16 @@ export function chooseFrightenedSprite(
   const sheetPath = theme.assets.enemySpriteSheets.frightened;
   if (assets.has(sheetPath)) return { kind: 'sheet', path: sheetPath };
   return { kind: 'placeholder' };
+}
+
+/**
+ * True during the end-of-mode warning when the flash shows the normal form
+ * (a frightened enemy drawn as itself, Kiro drawn solid). False before the
+ * warning, and in the power form phases of it.
+ */
+export function warningShowsNormalForm(secondsLeft: number, level: number): boolean {
+  const step = modeWarningStep(secondsLeft, level);
+  return step !== null && modeWarningShowsNormal(step);
 }
 
 /**
@@ -192,6 +211,7 @@ export class Renderer {
     this.drawEnemies(snapshot, theme);
     this.drawKiro(snapshot, theme);
     this.drawHud(snapshot);
+    this.drawStartHints(snapshot);
   }
 
   /**
@@ -403,7 +423,10 @@ export class Renderer {
         continue;
       }
 
-      const frightened = e.mode === 'frightened';
+      // In the last seconds of Frightened Mode the enemy flashes back to its
+      // normal form and forth, so the player knows the mode is about to end.
+      const frightened =
+        e.mode === 'frightened' && !warningShowsNormalForm(e.frightenedSecondsLeft, snapshot.level);
       if (frightened) {
         const choice = chooseFrightenedSprite(theme, e.id, this.assets);
         if (choice.kind !== 'placeholder') {
@@ -425,11 +448,7 @@ export class Renderer {
         }
       }
 
-      this.ctx.fillStyle = frightened
-        ? e.frightenedSecondsLeft > 0 && e.frightenedSecondsLeft < 2 && Math.floor(e.frightenedSecondsLeft * 4) % 2 === 0
-          ? '#fff'
-          : '#33f'
-        : ENEMY_COLORS[e.id];
+      this.ctx.fillStyle = frightened ? '#33f' : ENEMY_COLORS[e.id];
       this.ctx.fillRect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2);
     }
   }
@@ -468,7 +487,10 @@ export class Renderer {
     const sheet = this.assets.get(theme.assets.kiroSpriteSheet);
 
     ctx.save();
-    if (k.ghostMode) ctx.globalAlpha = GHOST_MODE_ALPHA;
+    // Near the end of Ghost Mode Kiro flashes between translucent and solid.
+    if (k.ghostMode && !warningShowsNormalForm(k.ghostModeSecondsLeft, snapshot.level)) {
+      ctx.globalAlpha = GHOST_MODE_ALPHA;
+    }
     ctx.translate(x + TILE_SIZE / 2, y + TILE_SIZE / 2);
     // Kiro is a ghost: it is only turned to stay upright for the viewer,
     // never toward its direction (that would turn it sideways or upside
@@ -494,6 +516,7 @@ export class Renderer {
    */
   private drawHud(snapshot: GameSnapshot): void {
     const { ctx } = this;
+    this.overlayRect = null;
     const msg = snapshot.hud.overlayMessage;
     if (!msg) return;
     // With touch hints, the DOM pause menu shows PAUSED and the options.
@@ -547,6 +570,7 @@ export class Renderer {
     const lineH = base * 2;
     const cy = H / 2;
     const top = cy - (lines.length * lineH) / 2;
+    this.overlayRect = { x: 0, y: top, w: W, h: lines.length * lineH };
     ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
     ctx.fillRect(0, top, W, lines.length * lineH);
     ctx.fillStyle = '#fff';
@@ -559,6 +583,139 @@ export class Renderer {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.restore();
+  }
+
+  /** Where drawHud last put its text band, in the viewer's frame; null when none was drawn. */
+  private overlayRect: Rect | null = null;
+
+  /**
+   * Start screen only: pulsing rings around every power and ghost pellet,
+   * and a callout bubble for one of each saying what it does. Bubbles are
+   * laid out in the viewer's frame so they stay upright and clear of the
+   * overlay text, the HUD strip and the pellets.
+   */
+  private drawStartHints(snapshot: GameSnapshot): void {
+    if (snapshot.status !== 'start') return;
+    const { ctx } = this;
+    const T = TILE_SIZE;
+    const kinds = [
+      {
+        kind: 'ghost',
+        color: '#6ff',
+        cells: snapshot.maze.ghostPelletPositions,
+        lines: ['GHOST PELLET', 'WALK THROUGH WALLS', "ENEMIES CAN'T HURT YOU"],
+      },
+      {
+        kind: 'power',
+        color: '#ffd54a',
+        cells: snapshot.maze.powerPelletPositions,
+        lines: ['POWER PELLET', 'ENEMIES FLEE:', 'EAT THEM FOR POINTS'],
+      },
+    ];
+    const centre = (c: { x: number; y: number }) => ({
+      x: c.x * T + T / 2,
+      y: this.oy + c.y * T + T / 2,
+    });
+
+    // Pulsing rings, in maze coordinates.
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 220);
+    ctx.save();
+    ctx.lineWidth = 1.5;
+    for (const k of kinds) {
+      ctx.strokeStyle = k.color;
+      ctx.globalAlpha = 0.55 + 0.45 * pulse;
+      for (const cell of k.cells) {
+        const c = centre(cell);
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, T * (0.6 + 0.15 * pulse), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Callout bubbles, in the viewer's frame.
+    const rot = this.viewRotation;
+    const frame = userFrame(rot, this.width, this.height);
+    const W = frame.width;
+    const H = frame.height;
+    const scale = this.textScale?.();
+    const base = scale ? cssPxToUnits(scale.fontCssPx, scale.cssPerUnit) : 12;
+    const pad = base * 0.6;
+    const toViewer = (c: { x: number; y: number }) => {
+      const p = centre(c);
+      return toUserFrame(rot, this.width, this.height, p.x, p.y);
+    };
+
+    ctx.save();
+    ctx.transform(frame.a, frame.b, frame.c, frame.d, frame.e, frame.f);
+    const bubbles = kinds.map((k) => {
+      const widest = (n: number) => {
+        ctx.font = `bold ${n.toFixed(2)}px monospace`;
+        return Math.max(...k.lines.map((l) => ctx.measureText(l).width));
+      };
+      const font = fitFontSize(base * 0.85, base * 0.4, (n) => widest(n) + 2 * pad <= W * 0.5);
+      const lineH = font * 1.35;
+      return {
+        ...k,
+        font,
+        lineH,
+        request: {
+          kind: k.kind,
+          anchors: k.cells.map(toViewer),
+          size: { w: widest(font) + 2 * pad, h: k.lines.length * lineH + 2 * pad },
+        },
+      };
+    });
+    const avoid: Rect[] = [];
+    if (this.overlayRect) avoid.push(this.overlayRect);
+    for (const k of kinds) {
+      for (const cell of k.cells) {
+        const a = toViewer(cell);
+        avoid.push({ x: a.x - T, y: a.y - T, w: 2 * T, h: 2 * T });
+      }
+    }
+    const placed = placeCallouts(
+      bubbles.map((b) => b.request),
+      { w: W, h: H, top: T * 2 },
+      avoid,
+      T * 1.2,
+      T * 0.5,
+    );
+    for (const p of placed) {
+      const b = bubbles.find((x) => x.kind === p.kind)!;
+      const { x, y, w, h } = p.rect;
+      const r = Math.min(8, base * 0.6);
+      // Tail: from the bubble edge toward the pellet.
+      const tailX = Math.max(x + r + 6, Math.min(x + w - r - 6, p.anchor.x));
+      const edgeY = p.side === 'below' ? y : y + h;
+      const tipY = p.side === 'below' ? p.anchor.y + T * 0.75 : p.anchor.y - T * 0.75;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      ctx.moveTo(tailX - 5, edgeY);
+      ctx.lineTo(p.anchor.x, tipY);
+      ctx.lineTo(tailX + 5, edgeY);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(12, 6, 24, 0.94)';
+      ctx.fill();
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      b.lines.forEach((line, i) => {
+        ctx.font = `bold ${b.font.toFixed(2)}px monospace`;
+        ctx.fillStyle = i === 0 ? b.color : '#fff';
+        ctx.fillText(line, x + w / 2, y + pad + b.lineH * i + b.lineH / 2);
+      });
+    }
+    ctx.restore();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
   }
 
   /** Supplies the text scale used for overlay fonts (see canvasSizing.TextScale). */

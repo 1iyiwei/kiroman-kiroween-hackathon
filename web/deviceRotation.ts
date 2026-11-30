@@ -73,6 +73,17 @@ export function userFrame(
   }
 }
 
+/**
+ * Maps a point of the W×H canvas area to the viewer's frame (the inverse of
+ * `userFrame`, whose linear part is a rotation).
+ */
+export function toUserFrame(rot: Rotation, W: number, H: number, x: number, y: number): { x: number; y: number } {
+  const f = userFrame(rot, W, H);
+  const dx = x - f.e;
+  const dy = y - f.f;
+  return { x: f.a * dx + f.b * dy, y: f.c * dx + f.d * dy };
+}
+
 /** Tiles across the shorter screen side for the screen-filling maze. */
 export const FILL_SHORT_SIDE_TILES = 20;
 
