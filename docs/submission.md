@@ -101,7 +101,7 @@ https://kiroman-kiroween-hackathon.onrender.com/
 
 \* Demo video URL
 
-https://youtu.be/Cl4zNv1ulJA
+https://youtu.be/JaGLTaW19jc
 
 \* Sponsor / Special Prizes
 
