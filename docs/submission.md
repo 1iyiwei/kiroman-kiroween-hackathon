@@ -144,3 +144,25 @@ Startup project
 https://www.linkedin.com/in/liyiwei/
 
 https://worldinsights.ai/
+
+\* If entering the Social Blitz Bonus Prize, provide the URL to your post. It must start with #KiroweenHackathon26.
+
+https://x.com/liyiwei/status/2127542342844576205
+
+\* If entering the Bonus Blog Prize, provide the URL to your public blog post on any platform. Blog must be about Kiro and published during the submission period.
+
+https://blog.liyiwei.org/2026/11/30/kiroman/
+
+## X post
+
+#KiroweenHackathon26
+Meet Kiroman: the ghost who’s done being the hunted. Flip the Pac-Man script—dodge carnivorous Pac-Men, phase through walls, and devour ghost pellets in three festive worlds: Halloween, Thanksgiving, and Christmas. Play now at https://kiroman-kiroween-hackathon.onrender.com/ 🎃👻🦃🎄
+
+
+## Blog post titled Kiroman
+
+Not every AI project needs to tackle a grand scientific challenge. For the Kiroween Hackathon, I used Kiro IDE to make something more delightfully immediate: a playable holiday game you can try [here](https://github.com/1iyiwei/kiroman-kiroween-hackathon).
+
+[what it does above]
+
+[inspiration from above]
