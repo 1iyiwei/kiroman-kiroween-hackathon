@@ -5,7 +5,7 @@ A holiday-themed, role-reversed Pac-Man game. The game logic lives in `core/` (p
 
 ### Live demo
 
-https://kiroman-kiroween-hackathon.onrender.com/
+Play a web version [here](https://kiroman-kiroween-hackathon.onrender.com/) or watch a video [here](https://youtu.be/1kUQOZ9_2_Y).
 
 ### Setup and run
 

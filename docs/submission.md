@@ -147,7 +147,7 @@ https://worldinsights.ai/
 
 \* If entering the Social Blitz Bonus Prize, provide the URL to your post. It must start with #KiroweenHackathon26.
 
-https://x.com/liyiwei/status/2127548484232609929
+https://x.com/liyiwei/status/2127558187436110015
 
 \* If entering the Bonus Blog Prize, provide the URL to your public blog post on any platform. Blog must be about Kiro and published during the submission period.
 
