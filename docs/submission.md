@@ -46,7 +46,7 @@ Everything visual and audible is generated, with no image or audio downloads:
 - **Walls:** drawn as glowing neon outlines in each theme's color.
 - **Music and sound effects:** synthesized live with the Web Audio API (theremin and organ for Halloween, plucked strings for Thanksgiving, bells and sleigh bells for Christmas).
 
-Vitest covers the core and web logic with 188 tests.
+Vitest covers the core, web logic and the enemy-AI tools with 222 tests.
 
 ### Challenges we ran into
 
@@ -73,7 +73,7 @@ Vitest covers the core and web logic with 188 tests.
 - **New mechanics on a classic:** ghost pellets and ghost mode, plus a role reversal where the hunters are hungry Pac-Men.
 - **Fits any screen:** maze size presets or any custom size, an adjustable game speed, and swipe controls.
 - **Rotation that never disrupts play:** on Android phones and tablets the maze fills the screen and stays fixed while Kiro, the enemies, the HUD and the menu turn upright, so turning the phone never resets or shrinks the game.
-- **The spec stayed the source of truth:** it grew from the initial plan to 21 requirements as the game evolved, with 188 automated tests.
+- **The spec stayed the source of truth:** it grew from the initial plan to 21 requirements as the game evolved, with 222 automated tests.
 
 ### What we learned
 
@@ -93,7 +93,7 @@ Vitest covers the core and web logic with 188 tests.
 
 \* Built with
 
-Kiro IDE (specs + spec task execution with sub-agents), TypeScript, HTML5 Canvas 2D, Web Audio API, SVG, Vite, Vitest, Python (sprite and icon generators), Node.js, Capacitor 8, Android (Java), Render (hosting), GitHub
+Kiro IDE (specs + spec task execution with sub-agents), Kiro Crew (multi-agent enemy AI pass), TypeScript, HTML5 Canvas 2D, Web Audio API, SVG, Vite, Vitest, Python (sprite and icon generators), Node.js, Capacitor 8, Android (Java), Render (hosting), GitHub
 
 \* "Try it out" links
 
@@ -129,7 +129,8 @@ The entire project was built via Kiro IDE.
 - **Specs:** the whole game is defined in a Kiro spec (`.kiro/specs/kiroman-game/`). It has a requirements document (21 requirements with acceptance criteria), a design document (architecture, interfaces and 40+ correctness properties) and a task list with a dependency graph. Every feature added after the first version was added to the spec first.
 - **Spec task execution and sub-agents:** Kiro executed the task list and ran independent tasks in parallel with sub-agents (for example the renderer, HUD and input adapter at the same time, and the three theme skins at the same time).
 - **Agent chat in Kiro IDE:** used for iterative changes driven by play-testing feedback. Examples are ghost-mode rules, maze sizes, pause, audio, animation, the Render deployment and the Android app.
-- **Multi-agent enemy AI pass:** after play-testing showed enemies that seemed to run away from Kiro, we ran a coordinated session of Kiro agents with a coordinator that handed out the work. A Quizer agent wrote a deterministic generator of maze scenarios (`tools/enemy-ai/quizer.ts`). A Solver agent measured the game's real movement code against a breadth-first-search oracle and ranked the causes in `tools/enemy-ai/FINDINGS.md`. An Implementer agent changed `core/` (path-distance steering, limited reversal, Clyde, Pinky and Inky targets, ghost mode, ghost pellets, phase flips) and added `core/systems/EnemyAI.test.ts`. A Documenter agent updated the README and the specs. The measured share of chase moves that go away although a closer move existed fell from 19.1% to 2.9%, and all moves away from Kiro fell from 45.3% to 10.7%. The numbers come from generated scenarios that over-sample junctions and enemies facing away, so they are not rates for a typical play session.
+- **Multi-agent enemy AI pass:** after play-testing showed enemies that seemed to run away from Kiro, we used Kiro Crew, an agent orchestration layer that runs on top of Kiro's agent. In it, a coordinator agent handed out the work to four Kiro sub-agents. A Quizer agent wrote a deterministic generator of maze scenarios (`tools/enemy-ai/quizer.ts`). A Solver agent measured the game's real movement code against a breadth-first-search oracle and ranked the causes in `tools/enemy-ai/FINDINGS.md`. An Implementer agent changed `core/` (path-distance steering, limited reversal, Clyde, Pinky and Inky targets, ghost mode, ghost pellets, phase flips) and added `core/systems/EnemyAI.test.ts`. A Documenter agent updated the README and the specs. The measured share of chase moves that go away although a closer move existed fell from 19.1% to 2.9%, and all moves away from Kiro fell from 45.3% to 10.7%. The numbers come from generated scenarios that over-sample junctions and enemies facing away, so they are not rates for a typical play session.
+- **Not used:** agent hooks, steering documents, MCP servers and powers. We chose specs and agent chat as the workflow and did not add the others.
 - **Correctness properties (PBT):** the design defines the properties for property-based testing, and fast-check is set up in the project. Turning those properties into property tests is planned.
 
 \* Disclose any pre-existing code or work you used (beyond standard frameworks, libraries, and starter templates)
