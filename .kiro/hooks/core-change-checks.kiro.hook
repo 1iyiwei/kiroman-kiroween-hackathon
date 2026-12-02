@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Core change checks",
+  "description": "When a file in core/ is saved, check that it still has no platform imports, run the tests and flag docs that may be stale.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["core/**/*.ts"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A file in core/ changed. 1) Confirm core/ has no DOM, window, Capacitor or Node-only imports. 2) Run `npm test` and `npm run typecheck` and report failures. 3) If enemy movement or personalities changed, run `env ENEMY_AI_EVAL=1 VITEST=1 npx vite-node tools/enemy-ai/evaluate.ts 7 3300` and report the 'avoidable' percentage. 4) List any statement in README.md, docs/submission.md or .kiro/specs/kiroman-game/ that the change makes wrong. Do not edit files unless a check fails."
+  }
+}
