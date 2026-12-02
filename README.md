@@ -45,6 +45,20 @@ Browsers only allow sound after you interact with the page, so audio starts with
 
 Each maze has 2 ghost pellets. Eating one puts Kiro into ghost mode for as long as a power pellet lasts. In ghost mode Kiro is intangible: it moves through walls and across the maze edges, and evil Pac-Men and all dots and pellets pass through it. It can't die, eat enemies or collect anything until ghost mode ends. If ghost mode ends inside a wall, Kiro is pushed to the nearest open tile.
 
+### Enemy AI
+
+Enemies choose their route by walking distance, not straight-line distance.
+
+- At each junction an enemy takes the move with the shortest path to its target. The path is found with a breadth-first search that follows the maze's own rules, including the tunnels.
+- An enemy normally can't reverse. It may turn back when the way ahead is at least 4 steps longer than the way back.
+- Pinky and Inky aim at their offset targets (ahead of Kiro, flanking) until they are within 6 steps of Kiro. Closer than that they chase Kiro's tile directly.
+- Clyde chases Kiro's tile in chase mode, close or far. He goes to his bottom-left corner only in scatter mode.
+- While Kiro is in ghost mode (possibly inside a wall), enemies aim at the nearest tile they can reach.
+- Enemies walk over ghost pellets.
+- When chase and scatter swap, an enemy within 10 steps of Kiro keeps its heading instead of making a U-turn.
+
+The behavior was tuned with a small harness in `tools/enemy-ai/` (see its [README](tools/enemy-ai/README.md)). On 3300 generated scenarios (seed 7), the share of chase moves that go away from Kiro although a move closer existed fell from 19.1% to 2.9%. The share of all chase moves that go away fell from 45.3% to 10.7%. Tests are in `core/systems/EnemyAI.test.ts`.
+
 ### Game speed
 
 Kiro and the enemies start at 1.5 tiles per second on level 1 and speed up with each level. Add `?speed=<multiplier>` to the URL to run the whole game faster or slower, for example `?speed=0.5` (half speed) or `?speed=1.5`. Movement, timers and animations all scale together. Values are clamped to 0.25–4; anything else uses 1. Combine it with the size: `?size=10x12&speed=0.75`.

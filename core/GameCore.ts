@@ -594,7 +594,7 @@ export class GameCore implements IGameCore {
     updateGhostRelease(enemyStates, dtSec, this.level);
 
     // 3. Update chase/scatter phase clock.
-    updateChaseScatterPhase(this.chaseScatterClock, enemyStates, dtSec, this.level);
+    updateChaseScatterPhase(this.chaseScatterClock, enemyStates, dtSec, this.level, this.mazeLayout, this.kiro.state);
 
     // 3b. Tick Ghost Mode. On expiry, relocate Kiro if resting on a wall tile.
     const ghostStepBefore = modeWarningStep(this.kiro.state.ghostModeTimer, this.level);

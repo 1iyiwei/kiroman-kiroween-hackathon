@@ -87,12 +87,12 @@ Implement Kiroman as a TypeScript monorepo with a platform-agnostic Game Core an
     - Blinky: target = Kiro's current tile
     - Pinky: target = 4 tiles ahead of Kiro's direction
     - Inky: target = reflect Blinky's position through the point 2 tiles ahead of Kiro
-    - Clyde: target = Kiro's tile if distance > 8 tiles; own scatter corner otherwise
+    - Clyde: target = Kiro's tile in chase mode; own scatter corner only in scatter mode (updated in the enemy AI pass; originally: corner when within 8 tiles)
     - _Requirements: 2.2_
 
   - [x] 4.3 Extend `MovementSystem.ts` for enemy movement with greedy pathfinding
-    - At each intersection, pick the neighbor tile minimizing Euclidean distance to target tile
-    - Exclude the tile the enemy came from (no reversals except on mode change)
+    - At each intersection, pick the move with the shortest walking (BFS) distance to the target tile; tunnels count as edges (updated in the enemy AI pass; originally Euclidean distance)
+    - Exclude the tile the enemy came from, except at a dead end, when the way back is at least 4 steps shorter, or on mode change (updated; originally no reversals except on mode change)
     - Handle Ghost House exit movement along the fixed exit path
     - Implement the Chase/Scatter mode timing table (8-phase schedule from the design)
     - Implement progressive ghost release from the Ghost House per the level-dependent schedule

@@ -435,6 +435,8 @@ export function updateChaseScatterPhase(
   enemies: EnemyState[],
   dt: number,
   level: number,
+  maze?: MazeLayout,
+  kiroState?: KiroState,
 ): ChaseScatterClock {
   if (dt <= 0) return clock;
 
@@ -451,6 +453,9 @@ export function updateChaseScatterPhase(
 
   // Apply the current mode to all eligible enemies.
   const currentMode = phases[clock.phaseIndex].mode;
+  // With maze + Kiro known, enemies close to Kiro keep their heading on a flip
+  // instead of making a U-turn that looks like running away.
+  let kiroMap: Uint16Array | null = null;
   for (const enemy of enemies) {
     if (enemy.mode === 'frightened' || enemy.mode === 'eaten') continue;
     // Track a mode change so enemies reverse direction.
@@ -458,6 +463,11 @@ export function updateChaseScatterPhase(
       enemy.mode = currentMode;
       enemy.priorMode = currentMode;
       // Reverse direction on mode change (design §5: "no reversals except on mode change").
+      if (maze && kiroState) {
+        kiroMap ??= buildDistMap(maze, snapToPassable(maze, kiroState.tileX, kiroState.tileY));
+        const cols = maze.tiles[0]?.length ?? 0;
+        if (tileDist(kiroMap, cols, enemy.tileX, enemy.tileY) <= PHASE_FLIP_KEEP_HEADING_STEPS) continue;
+      }
       enemy.currentDirection = reverseDirection(enemy.currentDirection);
     }
   }
@@ -528,6 +538,7 @@ function isPassableForEnemy(maze: MazeLayout, tileX: number, tileY: number): boo
     tile === 'empty' ||
     tile === 'dot' ||
     tile === 'power-pellet' ||
+    tile === 'ghost-pellet' ||
     tile === 'ghost-house'
   );
 }
@@ -573,27 +584,143 @@ function reverseDirection(dir: Direction): Direction {
 const ALL_DIRECTIONS: Direction[] = ['up', 'down', 'left', 'right'];
 
 // ---------------------------------------------------------------------------
-// Euclidean distance (squared — avoids sqrt for comparisons)
+// Path distance (BFS) — tunnel pair is an edge
 // ---------------------------------------------------------------------------
 
-function euclideanDistSq(ax: number, ay: number, bx: number, by: number): number {
-  return (ax - bx) ** 2 + (ay - by) ** 2;
+const UNREACHABLE = 0xffff;
+
+/** A reversal is allowed when the best forward path is this many steps longer than going back. */
+const REVERSE_GAIN_STEPS = 4;
+
+/** On a chase/scatter flip an enemy within this many path steps of Kiro keeps its heading. */
+const PHASE_FLIP_KEEP_HEADING_STEPS = 10;
+
+/**
+ * The tile an enemy ends up on when it steps from `(x, y)` in `dir`, or null
+ * when blocked. Entering a tunnel endpoint lands on the paired endpoint
+ * (mirrors the teleport in `_moveInMaze`).
+ */
+function stepTile(
+  maze: MazeLayout,
+  x: number,
+  y: number,
+  dir: Direction,
+): { x: number; y: number } | null {
+  const { dx, dy } = dirDelta(dir);
+  const nx = x + dx;
+  const ny = y + dy;
+  const pair = findTunnelPair(maze, nx, ny);
+  if (pair !== null) return pair;
+  return isPassableForEnemy(maze, nx, ny) ? { x: nx, y: ny } : null;
+}
+
+/** Nearest enemy-passable tile to `(x, y)` (clamped to the grid), BFS through walls. */
+function snapToPassable(maze: MazeLayout, x: number, y: number): { x: number; y: number } {
+  const rows = maze.tiles.length;
+  const cols = maze.tiles[0]?.length ?? 0;
+  const sx = Math.min(cols - 1, Math.max(0, x));
+  const sy = Math.min(rows - 1, Math.max(0, y));
+  if (isPassableForEnemy(maze, sx, sy)) return { x: sx, y: sy };
+  const seen = new Uint8Array(rows * cols);
+  const queue: number[] = [sy * cols + sx];
+  seen[queue[0]] = 1;
+  for (let head = 0; head < queue.length; head++) {
+    const cx = queue[head] % cols;
+    const cy = (queue[head] - cx) / cols;
+    for (const dir of ALL_DIRECTIONS) {
+      const { dx, dy } = dirDelta(dir);
+      const nx = cx + dx;
+      const ny = cy + dy;
+      if (nx < 0 || nx >= cols || ny < 0 || ny >= rows || seen[ny * cols + nx]) continue;
+      if (isPassableForEnemy(maze, nx, ny)) return { x: nx, y: ny };
+      seen[ny * cols + nx] = 1;
+      queue.push(ny * cols + nx);
+    }
+  }
+  return { x: sx, y: sy };
+}
+
+/** Index of a heading inside a distance map: `(y * cols + x) * 4 + DIR_INDEX[dir]`. */
+const DIR_INDEX: Record<Direction, number> = { up: 0, down: 1, left: 2, right: 3 };
+
+/**
+ * Walking distance to `target` for every (tile, heading) pair, where heading is
+ * the direction the enemy arrived with. Paths follow the game's own rules: no
+ * immediate reversal (except at a dead end) and the tunnel pair is an edge. So
+ * the value is the length of the path the enemy would really have to walk,
+ * not the unconstrained shortest path. Unreachable states hold `UNREACHABLE`.
+ *
+ * One backward BFS over at most 64x64x4 states; called only at tile decisions.
+ */
+function buildDistMap(maze: MazeLayout, target: { x: number; y: number }): Uint16Array {
+  const rows = maze.tiles.length;
+  const cols = maze.tiles[0]?.length ?? 0;
+  const dist = new Uint16Array(rows * cols * 4).fill(UNREACHABLE);
+  if (target.x < 0 || target.x >= cols || target.y < 0 || target.y >= rows) return dist;
+  const queue: number[] = [];
+  for (let d = 0; d < 4; d++) {
+    const state = (target.y * cols + target.x) * 4 + d;
+    dist[state] = 0;
+    queue.push(state);
+  }
+  for (let head = 0; head < queue.length; head++) {
+    const state = queue[head];
+    const e = ALL_DIRECTIONS[state & 3];
+    const cell = state >> 2;
+    const cx = cell % cols;
+    const cy = (cell - cx) / cols;
+    const { dx, dy } = dirDelta(e);
+    const pair = findTunnelPair(maze, cx, cy);
+    // Predecessor tiles: the tile behind us, or behind our tunnel partner.
+    for (const base of pair ? [{ x: cx, y: cy }, pair] : [{ x: cx, y: cy }]) {
+      const px = base.x - dx;
+      const py = base.y - dy;
+      if (px < 0 || px >= cols || py < 0 || py >= rows) continue;
+      if (!isPassableForEnemy(maze, px, py)) continue;
+      const landed = stepTile(maze, px, py, e);
+      if (landed === null || landed.x !== cx || landed.y !== cy) continue;
+      for (const d of ALL_DIRECTIONS) {
+        const idx = (py * cols + px) * 4 + DIR_INDEX[d];
+        if (dist[idx] !== UNREACHABLE) continue;
+        // Arriving at (px, py) heading d, the move e is legal unless it reverses d,
+        // and a reversal is legal only at a dead end.
+        if (e === reverseDirection(d) && !isDeadEnd(maze, px, py, d)) continue;
+        dist[idx] = dist[state] + 1;
+        queue.push(idx);
+      }
+    }
+  }
+  return dist;
+}
+
+/** True when an enemy arriving at `(x, y)` heading `heading` has no non-reversing move. */
+function isDeadEnd(maze: MazeLayout, x: number, y: number, heading: Direction): boolean {
+  const back = reverseDirection(heading);
+  return ALL_DIRECTIONS.every((d) => d === back || stepTile(maze, x, y, d) === null);
+}
+
+/** Shortest walking distance from a tile to the target, whatever the heading. */
+function tileDist(dist: Uint16Array, cols: number, x: number, y: number): number {
+  const base = (y * cols + x) * 4;
+  return Math.min(dist[base], dist[base + 1], dist[base + 2], dist[base + 3]);
 }
 
 // ---------------------------------------------------------------------------
-// Greedy pathfinding — pick the neighbor minimizing distance to target
+// Pathfinding — pick the move with the shortest walking distance to target
 // ---------------------------------------------------------------------------
 
 /**
- * Returns the direction the enemy should take from its current tile, using the
- * greedy Pac-Man rule:
- *   - Enumerate the four neighbor tiles.
- *   - Exclude wall/out-of-bounds tiles.
- *   - Exclude the tile the enemy came from (no reversals).
- *   - Pick the neighbor with the smallest Euclidean distance to `targetTile`.
+ * Returns the direction the enemy should take from its current tile:
+ *   - Enumerate the four neighbor tiles (tunnel endpoints lead to their pair).
+ *   - Exclude walls / out-of-bounds tiles.
+ *   - Pick the move whose real path (no-reversal rule, tunnels included) to
+ *     `targetTile` is shortest (ties: smaller straight-line distance, then
+ *     up/down/left/right order).
+ *   - Reversal is excluded unless the best forward path is at least
+ *     `REVERSE_GAIN_STEPS` longer than the path back, or no forward move exists.
  *
- * If all forward directions are blocked (dead end), reversal is permitted as a
- * fallback so the enemy never gets stuck.
+ * `targetTile` is snapped to the nearest passable tile. Pass `distMap` (built
+ * for that snapped target) to skip the BFS.
  *
  * Requirements: 2.2
  */
@@ -603,38 +730,78 @@ function chooseDirection(
   tileY: number,
   fromDir: Direction,
   targetTile: { x: number; y: number },
+  distMap?: Uint16Array,
 ): Direction {
   const reverseDir = reverseDirection(fromDir);
+  const target = snapToPassable(maze, targetTile.x, targetTile.y);
+  const cols = maze.tiles[0]?.length ?? 0;
+  const dist = distMap ?? buildDistMap(maze, target);
 
   let bestDir: Direction = fromDir;
-  let bestDist = Infinity;
-  let hasForwardOption = false;
+  let bestPath = Infinity;
+  let bestEuclid = Infinity;
+  let reversePath: number | null = null;
+  let hasForward = false;
 
   for (const dir of ALL_DIRECTIONS) {
-    const { dx, dy } = dirDelta(dir);
-    const nx = tileX + dx;
-    const ny = tileY + dy;
-
-    if (!isPassableForEnemy(maze, nx, ny)) continue;
-
-    const isReversal = dir === reverseDir;
-    const dist = euclideanDistSq(nx, ny, targetTile.x, targetTile.y);
-
-    if (!isReversal) {
-      hasForwardOption = true;
-      if (dist < bestDist) {
-        bestDist = dist;
-        bestDir = dir;
-      }
+    const n = stepTile(maze, tileX, tileY, dir);
+    if (n === null) continue;
+    const path = dist[(n.y * cols + n.x) * 4 + DIR_INDEX[dir]];
+    if (dir === reverseDir) {
+      reversePath = path;
+      continue;
+    }
+    hasForward = true;
+    const euclid = (n.x - target.x) ** 2 + (n.y - target.y) ** 2;
+    if (path < bestPath || (path === bestPath && euclid < bestEuclid)) {
+      bestPath = path;
+      bestEuclid = euclid;
+      bestDir = dir;
     }
   }
 
-  if (!hasForwardOption) {
+  if (!hasForward) {
     // Dead end — allow reversal.
     return reverseDir;
   }
-
+  if (reversePath !== null && reversePath !== UNREACHABLE && bestPath - reversePath >= REVERSE_GAIN_STEPS) {
+    return reverseDir;
+  }
   return bestDir;
+}
+
+/**
+ * Picks the next direction for an enemy at a tile decision: builds the mode's
+ * target (snapped to a passable tile; Kiro's own tile too, so Ghost Mode inside
+ * a wall targets the nearest open tile) and runs `chooseDirection`.
+ */
+function planDirection(
+  maze: MazeLayout,
+  enemy: EnemyState,
+  kiroState: KiroState,
+  allEnemies: EnemyState[],
+): Direction {
+  if (enemy.mode !== 'chase') {
+    const target = computeTargetTile(enemy, kiroState, allEnemies);
+    return chooseDirection(maze, enemy.tileX, enemy.tileY, enemy.currentDirection, target);
+  }
+  const cols = maze.tiles[0]?.length ?? 0;
+  const kiroTile = snapToPassable(maze, kiroState.tileX, kiroState.tileY);
+  const kiroMap = buildDistMap(maze, kiroTile);
+  const kiro =
+    kiroTile.x === kiroState.tileX && kiroTile.y === kiroState.tileY
+      ? kiroState
+      : { ...kiroState, tileX: kiroTile.x, tileY: kiroTile.y };
+  const pathToKiro = tileDist(kiroMap, cols, enemy.tileX, enemy.tileY);
+  const raw = enemy.personality.getTargetTile(
+    enemy,
+    kiro,
+    allEnemies,
+    pathToKiro === UNREACHABLE ? undefined : pathToKiro,
+  );
+  const target = snapToPassable(maze, raw.x, raw.y);
+  const direct = target.x === kiroTile.x && target.y === kiroTile.y;
+  return chooseDirection(maze, enemy.tileX, enemy.tileY, enemy.currentDirection, target, direct ? kiroMap : undefined);
 }
 
 // ---------------------------------------------------------------------------
@@ -896,8 +1063,7 @@ function _moveInMaze(
     // Without this check the enemy slid into the wall, snapped back, and
     // repeated forever.
     if (enemy.pixelOffsetX === 0 && enemy.pixelOffsetY === 0 && !canEnemyAdvance(maze, enemy)) {
-      const target = computeTargetTile(enemy, kiroState, allEnemies);
-      enemy.currentDirection = chooseDirection(maze, enemy.tileX, enemy.tileY, enemy.currentDirection, target);
+      enemy.currentDirection = planDirection(maze, enemy, kiroState, allEnemies);
       if (!canEnemyAdvance(maze, enemy)) return; // boxed in: wait
     }
 
@@ -958,15 +1124,8 @@ function _moveInMaze(
       enemy.tileY = nextY;
       remaining += excess;
 
-      // Compute new target tile and choose next direction.
-      const target = computeTargetTile(enemy, kiroState, allEnemies);
-      enemy.currentDirection = chooseDirection(
-        maze,
-        enemy.tileX,
-        enemy.tileY,
-        enemy.currentDirection,
-        target,
-      );
+      // Choose next direction toward the mode's target.
+      enemy.currentDirection = planDirection(maze, enemy, kiroState, allEnemies);
     }
   }
 }

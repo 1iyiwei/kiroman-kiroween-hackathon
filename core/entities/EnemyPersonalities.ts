@@ -44,6 +44,9 @@ function directionDelta(direction: KiroState['currentDirection']): { dx: number;
   }
 }
 
+/** Pinky and Inky drop their offset target and chase Kiro directly within this many path steps. */
+export const NEAR_CHASE_STEPS = 6;
+
 // ---------------------------------------------------------------------------
 // Blinky — Direct chase
 // ---------------------------------------------------------------------------
@@ -79,7 +82,11 @@ export class PinkyPersonality implements EnemyPersonality {
     _enemy: EnemyState,
     kiro: KiroState,
     _allEnemies: EnemyState[],
+    pathDistToKiro?: number,
   ): { x: number; y: number } {
+    if (pathDistToKiro !== undefined && pathDistToKiro <= NEAR_CHASE_STEPS) {
+      return { x: kiro.tileX, y: kiro.tileY };
+    }
     const { dx, dy } = directionDelta(kiro.currentDirection);
     return {
       x: kiro.tileX + dx * 4,
@@ -109,7 +116,11 @@ export class InkyPersonality implements EnemyPersonality {
     _enemy: EnemyState,
     kiro: KiroState,
     allEnemies: EnemyState[],
+    pathDistToKiro?: number,
   ): { x: number; y: number } {
+    if (pathDistToKiro !== undefined && pathDistToKiro <= NEAR_CHASE_STEPS) {
+      return { x: kiro.tileX, y: kiro.tileY };
+    }
     const { dx, dy } = directionDelta(kiro.currentDirection);
     const pivotX = kiro.tileX + dx * 2;
     const pivotY = kiro.tileY + dy * 2;
@@ -130,34 +141,26 @@ export class InkyPersonality implements EnemyPersonality {
 }
 
 // ---------------------------------------------------------------------------
-// Clyde — Scatter / close-chase
+// Clyde — Chaser (scatter corner only in Scatter mode)
 // ---------------------------------------------------------------------------
 
 /**
- * Clyde's target depends on his distance to Kiro:
- *   - Distance > 8 tiles (Euclidean): target Kiro's tile (chase).
- *   - Distance ≤ 8 tiles: retreat to Clyde's scatter corner (bottom-left).
+ * Clyde chases Kiro's tile whenever he is in Chase mode. His old behaviour
+ * (retreat to the bottom-left corner within 8 tiles) made him run away exactly
+ * when he was close; the corner is now used only in Scatter mode, which the
+ * movement system selects by enemy mode.
  *
  * Archetype: whimsical (the "pokey" ghost).
  *
  * Requirements: 2.2
  */
 export class ClydePersonality implements EnemyPersonality {
-  private static readonly CHASE_THRESHOLD = 8;
-
   getTargetTile(
-    enemy: EnemyState,
+    _enemy: EnemyState,
     kiro: KiroState,
     _allEnemies: EnemyState[],
   ): { x: number; y: number } {
-    const dxTiles = enemy.tileX - kiro.tileX;
-    const dyTiles = enemy.tileY - kiro.tileY;
-    const distance = Math.sqrt(dxTiles * dxTiles + dyTiles * dyTiles);
-
-    if (distance > ClydePersonality.CHASE_THRESHOLD) {
-      return { x: kiro.tileX, y: kiro.tileY };
-    }
-    return { ...SCATTER_CORNERS.clyde };
+    return { x: kiro.tileX, y: kiro.tileY };
   }
 }
 

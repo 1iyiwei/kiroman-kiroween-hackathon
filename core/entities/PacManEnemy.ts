@@ -35,6 +35,8 @@ export interface EnemyPersonality {
     enemy: EnemyState,
     kiro: KiroState,
     allEnemies: EnemyState[],
+    /** Walking distance (tiles, tunnels included) from the enemy to Kiro, when known. */
+    pathDistToKiro?: number,
   ): { x: number; y: number };
 }
 

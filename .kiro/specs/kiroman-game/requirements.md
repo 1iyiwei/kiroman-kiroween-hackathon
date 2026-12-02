@@ -49,7 +49,7 @@ Kiroman is a cross-platform game based on classic Pac-Man with a role reversal: 
 #### Acceptance Criteria
 
 1. THE Game Core SHALL maintain exactly N+L PacMan Enemy entities at Level L (starting from 1), with N default to 3.
-2. THE Game Core SHALL implement four distinct AI personalities for the PacMan Enemies, equivalent in behavior to the Blinky (direct chase), Pinky (ambush ahead of Kiro), Inky (flanking), and Clyde (scatter/close-chase) archetypes from classic Pac-Man.
+2. THE Game Core SHALL implement four distinct AI personalities for the PacMan Enemies, equivalent in behavior to the Blinky (direct chase), Pinky (ambush ahead of Kiro), Inky (flanking), and Clyde (chaser that uses his corner only in scatter mode) archetypes from classic Pac-Man.
 3. WHEN a Level begins, THE Game Core SHALL release PacMan Enemies from the Ghost House according to a fixed timing schedule that becomes progressively faster with each Level.
 4. WHILE a PacMan Enemy is in normal state, THE Game Core SHALL alternate the enemy between Chase mode and Scatter mode according to the classic Pac-Man timing table.
 5. WHEN Kiro's tile overlaps a non-frightened PacMan Enemy's tile, THE Game Core SHALL decrement Kiro's Lives by 1 and reset Kiro and all PacMan Enemies to their starting positions.

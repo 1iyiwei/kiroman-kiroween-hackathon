@@ -85,7 +85,7 @@ Vitest covers the core and web logic with 188 tests.
 
 ### What's next for Kiroman
 
-- Smarter enemies: review and tune the chase, ambush and flanking behaviors and the difficulty curve across levels.
+- Smarter enemies: path-distance chasing is in; next is tuning the ambush and flanking targets and the difficulty curve across levels.
 - Test the Android app on more devices and publish it on Google Play.
 - An iOS version of the game.
 - Property-based tests (fast-check) for the correctness properties defined in the spec.
@@ -129,6 +129,7 @@ The entire project was built via Kiro IDE.
 - **Specs:** the whole game is defined in a Kiro spec (`.kiro/specs/kiroman-game/`). It has a requirements document (21 requirements with acceptance criteria), a design document (architecture, interfaces and 40+ correctness properties) and a task list with a dependency graph. Every feature added after the first version was added to the spec first.
 - **Spec task execution and sub-agents:** Kiro executed the task list and ran independent tasks in parallel with sub-agents (for example the renderer, HUD and input adapter at the same time, and the three theme skins at the same time).
 - **Agent chat in Kiro IDE:** used for iterative changes driven by play-testing feedback. Examples are ghost-mode rules, maze sizes, pause, audio, animation, the Render deployment and the Android app.
+- **Multi-agent enemy AI pass:** after play-testing showed enemies that seemed to run away from Kiro, we ran a coordinated session of Kiro agents with a coordinator that handed out the work. A Quizer agent wrote a deterministic generator of maze scenarios (`tools/enemy-ai/quizer.ts`). A Solver agent measured the game's real movement code against a breadth-first-search oracle and ranked the causes in `tools/enemy-ai/FINDINGS.md`. An Implementer agent changed `core/` (path-distance steering, limited reversal, Clyde, Pinky and Inky targets, ghost mode, ghost pellets, phase flips) and added `core/systems/EnemyAI.test.ts`. A Documenter agent updated the README and the specs. The measured share of chase moves that go away although a closer move existed fell from 19.1% to 2.9%, and all moves away from Kiro fell from 45.3% to 10.7%. The numbers come from generated scenarios that over-sample junctions and enemies facing away, so they are not rates for a typical play session.
 - **Correctness properties (PBT):** the design defines the properties for property-based testing, and fast-check is set up in the project. Turning those properties into property tests is planned.
 
 \* Disclose any pre-existing code or work you used (beyond standard frameworks, libraries, and starter templates)
