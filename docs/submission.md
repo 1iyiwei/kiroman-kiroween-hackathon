@@ -46,7 +46,7 @@ Everything visual and audible is generated, with no image or audio downloads:
 - **Walls:** drawn as glowing neon outlines in each theme's color.
 - **Music and sound effects:** synthesized live with the Web Audio API (theremin and organ for Halloween, plucked strings for Thanksgiving, bells and sleigh bells for Christmas).
 
-Vitest covers the core, web logic and the enemy-AI tools with 222 tests.
+Vitest covers the core, web logic and the enemy-AI tools with 263 tests.
 
 ### Challenges we ran into
 
@@ -73,7 +73,7 @@ Vitest covers the core, web logic and the enemy-AI tools with 222 tests.
 - **New mechanics on a classic:** ghost pellets and ghost mode, plus a role reversal where the hunters are hungry Pac-Men.
 - **Fits any screen:** maze size presets or any custom size, an adjustable game speed, and swipe controls.
 - **Rotation that never disrupts play:** on Android phones and tablets the maze fills the screen and stays fixed while Kiro, the enemies, the HUD and the menu turn upright, so turning the phone never resets or shrinks the game.
-- **The spec stayed the source of truth:** it grew from the initial plan to 21 requirements as the game evolved, with 222 automated tests.
+- **The spec stayed the source of truth:** it grew from the initial plan to 21 requirements as the game evolved, with 263 automated tests.
 
 ### What we learned
 
@@ -88,7 +88,7 @@ Vitest covers the core, web logic and the enemy-AI tools with 222 tests.
 - Smarter enemies: path-distance chasing is in; next is tuning the ambush and flanking targets and the difficulty curve across levels.
 - Test the Android app on more devices and publish it on Google Play.
 - An iOS version of the game.
-- Property-based tests (fast-check) for the correctness properties defined in the spec.
+- Fix the blocked tunnel exit and the small-maze ghost-pellet spacing that the property tests exposed.
 - More holiday themes, such as Lunar New Year and Valentine's Day.
 
 \* Built with
@@ -136,7 +136,7 @@ The entire project was built via Kiro IDE.
 - **Kiro IDE and Kiro Crew:** the IDE carried the spec and task execution, and most of the build. Kiro Crew was used only for the enemy-AI pass, where several agents needed to run in parallel and hand results to each other. We did not use the Kiro CLI or Kiro Web in this project.
 - **Specs compared to vibe coding:** play-testing fixes (such as the enemy AI pass) started as chat. Anything that changed rules went into the spec first, which forced edge cases, such as ghost mode ending inside a wall, to be decided before code.
 - **Not used:** MCP servers and Kiro powers. We did not need an outside tool, since sprites, audio and mazes are generated in code.
-- **Correctness properties (PBT):** the design defines the properties for property-based testing, and fast-check is set up in the project. Turning those properties into property tests is planned.
+- **Correctness properties (PBT):** all 40 correctness properties from the design are fast-check property tests in `core/properties/` (100 or more random runs each, named `Feature: kiroman-game, Property N: <title>`). They drive the real code: movement, scoring, frightened and ghost modes, maze generation, level changes and the web renderer helpers. They found no game-breaking bug. They did show three gaps between the spec and the code: a generated maze can leave a tunnel exit blocked by a wall (tested with a skip and a comment in Property 2), small mazes use a smaller ghost-pellet spacing than the spec says (Property 25 is tested on large mazes only), and Property 39 in the design names `computeWallSegments` while the code has `computeWallOutline`.
 
 \* Disclose any pre-existing code or work you used (beyond standard frameworks, libraries, and starter templates)
 
