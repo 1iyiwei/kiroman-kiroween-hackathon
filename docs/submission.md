@@ -161,9 +161,7 @@ Best Startup Project
 
 \* If entering Startup Bonus Prize, confirm that you are a founder of the startup, and include your LinkedIn profile and startup website
 
-https://www.linkedin.com/in/liyiwei/
-
-https://worldinsights.ai/
+I confirm that I an a co-founder of a startup, as described under https://www.linkedin.com/in/liyiwei/ and https://worldinsights.ai/.
 
 \* If entering the Best Kiro Crew Bonus Prize, provide the URL to your GitHub repo with the Kiro Crew app and a description of its features and functionality
 
