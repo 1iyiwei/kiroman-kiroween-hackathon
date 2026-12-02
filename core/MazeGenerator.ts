@@ -427,6 +427,9 @@ function stampGhostHouse(grid: Grid, anchors: Anchors): void {
 function stampTunnelsAndStart(grid: Grid, anchors: Anchors): void {
   grid[anchors.tunnelRow][anchors.tunnelLeftCol] = 'empty';
   grid[anchors.tunnelRow][anchors.tunnelRightCol] = 'empty';
+  // The tile next to each exit must be open, or the tunnel cannot be entered.
+  grid[anchors.tunnelRow][anchors.tunnelLeftCol + 1] = 'empty';
+  grid[anchors.tunnelRow][anchors.tunnelRightCol - 1] = 'empty';
   grid[anchors.kiroStart.y][anchors.kiroStart.x] = 'empty';
 }
 
@@ -606,9 +609,9 @@ function placeGhostPellets(
 ): { x: number; y: number }[] {
   const positions: { x: number; y: number }[] = [];
   if (!(count > 0)) return positions;
-  // Spacing scales with maze size so small mazes can still fit the pellets
-  // well apart: min(GHOST_PELLET_MIN_SPACING, floor((cols + rows) / 6)).
-  const baseSpacing = Math.min(GHOST_PELLET_MIN_SPACING, Math.floor((cols + rows) / 6));
+  // The spec spacing applies to every maze size. If the candidates run out
+  // first (very small custom sizes), the loop below halves it.
+  const baseSpacing = GHOST_PELLET_MIN_SPACING;
 
   const candidates: { x: number; y: number }[] = [];
   for (let y = 0; y < rows; y++) {

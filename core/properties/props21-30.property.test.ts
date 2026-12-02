@@ -265,10 +265,9 @@ describe('properties 21-30', () => {
   });
 
   it('Feature: kiroman-game, Property 25: Ghost pellet minimum spacing', () => {
-    // Spec value GHOST_PELLET_MIN_SPACING applies to the default (large) maze.
     fc.assert(
-      fc.property(seedArb, complexityArb, (seed, complexity) => {
-        const m = maze(seed, complexity, 'large');
+      fc.property(seedArb, complexityArb, presetArb, (seed, complexity, preset) => {
+        const m = maze(seed, complexity, preset);
         const ps = m.ghostPelletPositions;
         for (let i = 0; i < ps.length; i++) {
           for (let j = i + 1; j < ps.length; j++) {

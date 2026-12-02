@@ -88,7 +88,6 @@ Vitest covers the core, web logic and the enemy-AI tools with 263 tests.
 - Smarter enemies: path-distance chasing is in; next is tuning the ambush and flanking targets and the difficulty curve across levels.
 - Test the Android app on more devices and publish it on Google Play.
 - An iOS version of the game.
-- Fix the blocked tunnel exit and the small-maze ghost-pellet spacing that the property tests exposed.
 - More holiday themes, such as Lunar New Year and Valentine's Day.
 
 \* Built with
@@ -136,7 +135,7 @@ The entire project was built via Kiro IDE.
 - **Kiro IDE and Kiro Crew:** the IDE carried the spec and task execution, and most of the build. Kiro Crew was used only for the enemy-AI pass, where several agents needed to run in parallel and hand results to each other. We did not use the Kiro CLI or Kiro Web in this project.
 - **Specs compared to vibe coding:** play-testing fixes (such as the enemy AI pass) started as chat. Anything that changed rules went into the spec first, which forced edge cases, such as ghost mode ending inside a wall, to be decided before code.
 - **Not used:** MCP servers and Kiro powers. We did not need an outside tool, since sprites, audio and mazes are generated in code.
-- **Correctness properties (PBT):** all 40 correctness properties from the design are fast-check property tests in `core/properties/` (100 or more random runs each, named `Feature: kiroman-game, Property N: <title>`). They drive the real code: movement, scoring, frightened and ghost modes, maze generation, level changes and the web renderer helpers. They found no game-breaking bug. They did show three gaps between the spec and the code: a generated maze can leave a tunnel exit blocked by a wall (tested with a skip and a comment in Property 2), small mazes use a smaller ghost-pellet spacing than the spec says (Property 25 is tested on large mazes only), and Property 39 in the design names `computeWallSegments` while the code has `computeWallOutline`.
+- **Correctness properties (PBT):** all 40 correctness properties from the design are fast-check property tests in `core/properties/` (100 or more random runs each, named `Feature: kiroman-game, Property N: <title>`). They drive the real code: movement, scoring, frightened and ghost modes, maze generation, level changes and the web renderer helpers. They found two generator bugs, now fixed: a wall could block the tile next to a tunnel exit (seed 26 on the 28×31 maze), and small mazes used a smaller ghost-pellet spacing than the spec says. They also showed that Property 39 in the design names `computeWallSegments` while the code has `computeWallOutline`.
 
 \* Disclose any pre-existing code or work you used (beyond standard frameworks, libraries, and starter templates)
 

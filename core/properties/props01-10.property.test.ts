@@ -155,10 +155,7 @@ describe('Properties 1-10', () => {
             { from: { x: b.x - 1, y: b.y }, dir: 'right' as Direction, expected: a },
           ];
           for (const c of cases) {
-            // POSSIBLE BUG (not asserted): for some mazes the tile next to a tunnel exit is a
-            // wall (e.g. seed 26, complexity 0, 28x31: (1,14) is wall), so the tunnel is
-            // unreachable. Such cases are skipped here, not weakened.
-            if (!isOpen(layout.tiles[c.from.y][c.from.x])) continue;
+            expect(isOpen(layout.tiles[c.from.y][c.from.x])).toBe(true);
             const kiro = createKiro(c.from);
             kiro.state.currentDirection = c.dir;
             kiro.state.queuedDirection = null;
