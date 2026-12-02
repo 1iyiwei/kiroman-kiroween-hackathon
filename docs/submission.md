@@ -92,7 +92,7 @@ Vitest covers the core, web logic and the enemy-AI tools with 263 tests.
 
 \* Built with
 
-Kiro IDE (specs, spec task execution with sub-agents, steering, agent hooks), Kiro Crew (multi-agent enemy AI pass), TypeScript, HTML5 Canvas 2D, Web Audio API, SVG, Vite, Vitest, Python (sprite and icon generators), Node.js, Capacitor 8, Android (Java), Render (hosting), GitHub
+Kiro IDE (specs + spec task execution with sub-agents + steering + agent hooks), Kiro Crew (multi-agent enemy AI pass), TypeScript, HTML5 Canvas 2D, Web Audio API, SVG, Vite, Vitest, Python (sprite and icon generators), Node.js, Capacitor 8, Android (Java), Render (hosting), GitHub
 
 \* "Try it out" links
 
@@ -103,6 +103,10 @@ https://kiroman-kiroween-hackathon.onrender.com/
 https://youtu.be/OC1z0ld56kc
 
 \* Sponsor / Special Prizes
+Best Kiro Crew App,
+Bonus Blog Prize,
+Social Blitze Prize,
+Best Startup Project
 
 \* Category
 
@@ -123,7 +127,7 @@ Just follow the on-screen instructions.
 \* Explain how your project meets the main technology requirement.
 Your project must use Kiro. Name each product you used and what it does in your project (Kiro tools, custom agents, hooks, specs, steering, MCP, PBT, powers).
 
-The entire project was built via Kiro IDE.
+The entire project was built via Kiro IDE and Kiro Crew.
 
 - **Specs:** the whole game is defined in a Kiro spec (`.kiro/specs/kiroman-game/`). It has a requirements document (21 requirements with acceptance criteria), a design document (architecture, interfaces and 40+ correctness properties) and a task list with a dependency graph. Every feature added after the first version was added to the spec first.
 - **Spec task execution and sub-agents:** Kiro executed the task list and ran independent tasks in parallel with sub-agents (for example the renderer, HUD and input adapter at the same time, and the three theme skins at the same time).
@@ -143,13 +147,31 @@ The project was built from ground up for this hackathon.
 
 \* Which Bonus Prizes are you entering?
 
-Startup project
+Best Kiro Crew App,
+Bonus Blog Prize,
+Social Blitze Prize,
+Best Startup Project
 
 \* If entering Startup Bonus Prize, confirm that you are a founder of the startup, and include your LinkedIn profile and startup website
 
 https://www.linkedin.com/in/liyiwei/
 
 https://worldinsights.ai/
+
+\* If entering the Best Kiro Crew Bonus Prize, provide the URL to your GitHub repo with the Kiro Crew app and a description of its features and functionality
+
+https://github.com/1iyiwei/kiroman-kiroween-hackathon/tree/main/crew-app/enemy-ai-lab
+
+**Enemy AI Lab** is a Kiro Crew app (`crew-app/enemy-ai-lab/`) that packages the multi-agent workflow we used to fix the enemies in Kiroman. It ships five agents and one skill, with no backend or UI.
+
+- `enemy-ai-coordinator` runs the pass in order and checks each result against test and evaluator output.
+- `enemy-ai-quizer` writes repeatable maze scenarios from the game's own maze generator.
+- `enemy-ai-solver` scores the real enemy movement against a shortest-path oracle and ranks why enemies move away from the player.
+- `enemy-ai-implementer` changes the game core from the ranked findings and re-measures.
+- `enemy-ai-documenter` updates the README, this submission text and the specs with the measured numbers.
+- The `enemy-ai-lab` skill holds the procedure: Quizer and Solver in parallel, then Implementer, then the coordinator's own re-measurement, then Documenter.
+
+Install with `kirocrew app install crew-app/enemy-ai-lab` and `kirocrew app enable enemy-ai-lab`. Result in Kiroman, on 3300 generated scenarios: moves away from Kiro fell from 45.3% to 8.3%, and avoidable moves away from 19.1% to 0.8%. The scenarios over-sample junctions and enemies facing away, so these are not rates for a typical play session. The app was built after the pass, from the same agent briefs, and has not yet been run end to end as an installed app.
 
 \* If entering the Social Blitz Bonus Prize, provide the URL to your post. It must start with #KiroweenHackathon26.
 

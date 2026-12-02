@@ -1,0 +1,49 @@
+{
+  "name": "enemy-ai-lab",
+  "version": "0.1.0",
+  "displayName": "Enemy AI Lab",
+  "description": "A team of five agents that find, fix and document why game enemies do not chase the player: scenario generator, shortest-path oracle, implementer, documenter and a coordinator.",
+  "author": "lwei",
+  "iconPath": "assets/icon.png",
+  "agents": [
+    "agents/enemy-ai-coordinator.json",
+    "agents/enemy-ai-quizer.json",
+    "agents/enemy-ai-solver.json",
+    "agents/enemy-ai-implementer.json",
+    "agents/enemy-ai-documenter.json"
+  ],
+  "skills": [
+    "skills/enemy-ai-lab"
+  ],
+  "tags": [
+    "games",
+    "testing",
+    "multi-agent",
+    "pathfinding"
+  ],
+  "license": "Apache-2.0",
+  "highlights": [
+    "Quizer generates 200 or more repeatable maze scenarios from the game's own maze generator",
+    "Solver scores the real enemy movement against a breadth-first-search oracle and ranks the causes of bad moves",
+    "Implementer changes the game core from the ranked findings and re-measures",
+    "Documenter updates the README, submission text and specs with the measured numbers",
+    "Coordinator runs the four in the right order and checks every claim against test and evaluator output"
+  ],
+  "useCases": [
+    "When playtesters say enemies run away from the player, start the enemy-ai-coordinator agent to measure how often that happens and why",
+    "When you change enemy movement, ask enemy-ai-solver to re-run the evaluator and compare the avoidable-move rate before and after",
+    "When a new maze size or rule is added, ask enemy-ai-quizer for fresh scenarios that cover it",
+    "When the numbers change, ask enemy-ai-documenter to bring README.md and docs/submission.md in line with the last evaluator run"
+  ],
+  "configuration": [
+    "Open the Kiroman repository (or a game with the same core/ and tools/enemy-ai/ layout) as the project",
+    "Run npm install once so Vitest and vite-node are available",
+    "Pick enemy-ai-coordinator in the agent picker and describe the enemy behavior problem"
+  ],
+  "links": [
+    {
+      "label": "Kiroman repository",
+      "url": "https://github.com/1iyiwei/kiroman-kiroween-hackathon"
+    }
+  ]
+}
