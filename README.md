@@ -68,7 +68,7 @@ Kiroman was built with Kiro IDE and Kiro Crew. The Kiro files are in the reposit
 - **Agent hook** (`.kiro/hooks/core-change-checks.kiro.hook`): when a file in `core/` is saved, it checks for platform imports, runs the tests and typecheck, runs the enemy-AI evaluation if enemy code changed, and lists docs that went stale.
 - **Property-based tests** (`core/properties/`): all 40 correctness properties from the design are fast-check tests with 100 or more random runs each. They found two generator bugs, a blocked tunnel exit and a smaller ghost-pellet spacing on small mazes. Both are fixed.
 - **Kiro Crew multi-agent pass** (`tools/enemy-ai/`): a coordinator ran Quizer, Solver, Implementer and Documenter agents to find and fix enemies that ran away from Kiro.
-- **Kiro Crew app** (`crew-app/enemy-ai-lab/`): the Enemy AI Lab app packages those five agents and a skill with the procedure. Install it with `kirocrew app install crew-app/enemy-ai-lab` and `kirocrew app enable enemy-ai-lab`, then start a chat with the agent `enemy-ai-lab--enemy-ai-coordinator`. See its [README](crew-app/enemy-ai-lab/README.md).
+- **Kiro Crew app** (`crew-app/enemy-ai-lab/`): the Enemy AI Lab app packages those five agents and a skill with the procedure. Install it with `kirocrew app install crew-app/enemy-ai-lab` and `kirocrew app enable enemy-ai-lab`, then press Cmd+K (Ctrl+K) and run **Enemy AI Lab: re-measure enemy AI** or **Enemy AI Lab: run a full enemy-AI pass**. Each opens a chat on the app's coordinator agent. See its [README](crew-app/enemy-ai-lab/README.md).
 
 ### Game speed
 

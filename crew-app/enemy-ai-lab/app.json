@@ -1,6 +1,6 @@
 {
   "name": "enemy-ai-lab",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "displayName": "Enemy AI Lab",
   "description": "A team of five agents that find, fix and document why game enemies do not chase the player: scenario generator, shortest-path oracle, implementer, documenter and a coordinator.",
   "author": "lwei",
@@ -38,8 +38,40 @@
   "configuration": [
     "Open the Kiroman repository (or a game with the same core/ and tools/enemy-ai/ layout) as the project",
     "Run npm install once so Vitest and vite-node are available",
-    "Pick enemy-ai-coordinator in the agent picker and describe the enemy behavior problem"
+    "Press Cmd+K (Ctrl+K) and run an Enemy AI Lab command; it opens a chat on the app's own agent with the prompt ready to send"
   ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "measure-enemy-ai",
+        "title": "Enemy AI Lab: re-measure enemy AI",
+        "subtitle": "Run the evaluator and report moves away and avoidable moves",
+        "icon": "Activity",
+        "keywords": ["enemy", "ai", "evaluate", "pacman"],
+        "argument": {
+          "kind": "text",
+          "placeholder": "Path to the game repository",
+          "hint": "For example /Users/you/Trees/kiroman-kiroween-hackathon"
+        },
+        "prompt": "In the repository at {argument}, load the enemy-ai-lab skill, run the evaluator yourself, and report moves away and avoidable moves overall and per enemy. Do not change any file.",
+        "agent": "enemy-ai-coordinator"
+      },
+      {
+        "id": "run-enemy-ai-pass",
+        "title": "Enemy AI Lab: run a full enemy-AI pass",
+        "subtitle": "Quizer and Solver, then Implementer, then Documenter",
+        "icon": "Users",
+        "keywords": ["enemy", "ai", "fix", "pacman", "multi-agent"],
+        "argument": {
+          "kind": "text",
+          "placeholder": "What is wrong with the enemies?",
+          "hint": "Run it from a chat whose project is the game repository"
+        },
+        "prompt": "Load the enemy-ai-lab skill and run a full enemy-AI pass on this project's repository. The problem: {argument}",
+        "agent": "enemy-ai-coordinator"
+      }
+    ]
+  },
   "links": [
     {
       "label": "Kiroman repository",
