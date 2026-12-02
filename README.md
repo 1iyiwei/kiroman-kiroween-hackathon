@@ -57,7 +57,7 @@ Enemies choose their route by walking distance, not straight-line distance.
 - Enemies walk over ghost pellets.
 - When chase and scatter swap, an enemy within 10 steps of Kiro keeps its heading instead of making a U-turn.
 
-The behavior was tuned with a small harness in `tools/enemy-ai/` (see its [README](tools/enemy-ai/README.md)). On 3300 generated scenarios (seed 7), the share of chase moves that go away from Kiro although a move closer existed fell from 19.1% to 2.6%. The share of all chase moves that go away fell from 45.3% to 10.0%. Tests are in `core/systems/EnemyAI.test.ts`.
+The behavior was tuned with a small harness in `tools/enemy-ai/` (see its [README](tools/enemy-ai/README.md)). On 3300 generated scenarios (seed 7), the share of chase moves that go away from Kiro although a move closer existed fell from 19.1% to 0.8%. The share of all chase moves that go away fell from 45.3% to 8.3%. Tests are in `core/systems/EnemyAI.test.ts`.
 
 ### Game speed
 

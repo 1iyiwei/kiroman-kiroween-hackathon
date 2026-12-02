@@ -28,10 +28,10 @@ export const OPPOSITE: Record<Direction, Direction> = { up: 'down', down: 'up', 
 
 const key = (m: MazeSnapshot, x: number, y: number) => y * m.width + x;
 
-/** Copy of core's isPassableForEnemy. NOTE: 'ghost-pellet' is NOT passable there. */
+/** Copy of core's isPassableForEnemy (ghost-pellet is passable since the enemy-AI fix). */
 export function passableForEnemy(m: MazeSnapshot, x: number, y: number): boolean {
   const t = m.tiles[y]?.[x];
-  return t === 'empty' || t === 'dot' || t === 'power-pellet' || t === 'ghost-house';
+  return t === 'empty' || t === 'dot' || t === 'power-pellet' || t === 'ghost-pellet' || t === 'ghost-house';
 }
 
 /** Tiles Kiro can stand on (core isPassable without ghost mode). */

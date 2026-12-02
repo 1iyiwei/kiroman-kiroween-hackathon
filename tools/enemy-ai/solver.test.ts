@@ -63,12 +63,12 @@ describe('solver', () => {
     expect(legalMoves(dead, 3, 1, 'right')).toEqual(['left']);
   });
 
-  it('treats ghost-pellet tiles as walls for enemies, but Kiro may stand on one', () => {
+  it('treats ghost-pellet tiles as passable for enemies', () => {
     const m = maze(['#####', '#..g#', '#####']);
     const s = scenario(m, [1, 1, 'right'], [3, 1]);
     expect(optimalDirection(s)).toBe('right'); // goal tile is enterable
     const mid = maze(['#####', '#.g.#', '#####']);
-    expect(shortestPath(mid, { x: 1, y: 1 }, 'right', [{ x: 3, y: 1 }])).toBeNull();
+    expect(shortestPath(mid, { x: 1, y: 1 }, 'right', [{ x: 3, y: 1 }])).not.toBeNull();
   });
 
   it('ghost mode: aims for the nearest enemy-passable tile instead of walling in', () => {
