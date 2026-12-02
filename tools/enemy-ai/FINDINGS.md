@@ -103,7 +103,7 @@ rates overstate a typical play session; the ranking of causes is what matters.
 
 - `solver.ts`: `optimalDirection(scenario)`, `directChaseDirection`, `shortestPath`
   (state BFS over tile+direction with the game's no-reverse rule), `intendedGoal`.
-  Policy: blinky direct; pinky 4 tiles ahead (clamped to walkable) unless <= 6 steps away;
+  Policy: blinky direct; pinky 4 tiles ahead (clamped to walkable) unless <= 10 steps away;
   inky reflect-through-pivot snapped to a passable tile, same near rule; clyde direct
   (the oracle ignores his retreat); scatter = nearest passable tile to the corner;
   ghost mode = nearest enemy-passable tile to Kiro (wrapping), "wait" = keep heading.

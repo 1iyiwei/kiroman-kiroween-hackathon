@@ -290,7 +290,7 @@ interface EnemyPersonality {
 | `inky` | Flanking | Reflect Blinky's position through a point 2 tiles ahead of Kiro |
 | `clyde` | Chaser | Kiro's tile in chase mode; own scatter corner only in scatter mode |
 
-Pinky and Inky use their offset targets only while Kiro is more than 6 path steps away; closer than that they target Kiro's tile. The target is snapped to the nearest enemy-passable tile, which also covers Kiro in ghost mode inside a wall.
+Pinky and Inky use their offset targets only while Kiro is more than 10 path steps away; closer than that they target Kiro's tile. The target is snapped to the nearest enemy-passable tile, which also covers Kiro in ghost mode inside a wall.
 
 Pathfinding is a tile-by-tile decision: at each intersection, the enemy picks the move with the shortest walking distance to its target tile (breadth-first search that follows the no-reversal rule and treats the tunnel pair as an edge; ties go to the smaller straight-line distance). A reversal is allowed only at a dead end or when the best forward path is at least 4 steps longer than the path back. On a chase/scatter flip, an enemy within 10 path steps of Kiro keeps its heading instead of reversing. Enemies treat `ghost-pellet` tiles as passable.
 

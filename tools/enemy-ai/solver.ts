@@ -190,7 +190,7 @@ export function intendedGoal(s: Scenario): { goal: Pt; direct: boolean } {
   if (s.enemy.mode === 'scatter') return { goal: nearestPassable(m, scatterCorner(m, s.enemy.id)), direct: false };
 
   const direct = { goal: k, direct: true };
-  const near = (walkDistance(m, e, k) || 0) <= 6;
+  const near = (walkDistance(m, e, k) || 0) <= 10;
   switch (s.enemy.id) {
     case 'blinky':
     case 'clyde': // classic Clyde retreats inside 8 tiles; the oracle keeps pressure on.

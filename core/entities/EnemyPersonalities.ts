@@ -45,7 +45,7 @@ function directionDelta(direction: KiroState['currentDirection']): { dx: number;
 }
 
 /** Pinky and Inky drop their offset target and chase Kiro directly within this many path steps. */
-export const NEAR_CHASE_STEPS = 6;
+export const NEAR_CHASE_STEPS = 10;
 
 // ---------------------------------------------------------------------------
 // Blinky — Direct chase

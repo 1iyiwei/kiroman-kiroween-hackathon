@@ -20,7 +20,7 @@ Arguments are the seed and the scenario count. `VITEST=1` stops `quizer.ts` from
 
 | Share of chase moves | Before | After |
 |---|---|---|
-| Moves away from Kiro | 45.3% | 10.7% |
-| Avoidable moves away | 19.1% | 2.9% |
+| Moves away from Kiro | 45.3% | 10.0% |
+| Avoidable moves away | 19.1% | 2.6% |
 
 The Quizer over-samples junctions and enemies facing away, so absolute rates are higher than in normal play. Compare runs with each other, not with a play session.

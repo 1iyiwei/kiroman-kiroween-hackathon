@@ -106,9 +106,9 @@ describe('personalities', () => {
   const kiro = kiroAt(10, 10, 'right');
   const e = enemy('pinky', 0, 0, 'left');
 
-  it('Pinky and Inky chase Kiro directly within 6 path steps, else keep their offset target', () => {
-    expect(pinkyPersonality.getTargetTile(e, kiro, [e], 6)).toEqual({ x: 10, y: 10 });
-    expect(pinkyPersonality.getTargetTile(e, kiro, [e], 7)).toEqual({ x: 14, y: 10 });
+  it('Pinky and Inky chase Kiro directly within 10 path steps, else keep their offset target', () => {
+    expect(pinkyPersonality.getTargetTile(e, kiro, [e], 10)).toEqual({ x: 10, y: 10 });
+    expect(pinkyPersonality.getTargetTile(e, kiro, [e], 11)).toEqual({ x: 14, y: 10 });
     expect(inkyPersonality.getTargetTile(e, kiro, [e], 3)).toEqual({ x: 10, y: 10 });
     expect(inkyPersonality.getTargetTile(e, kiro, [e], 20)).not.toEqual({ x: 10, y: 10 });
     expect(blinkyPersonality.getTargetTile(e, kiro, [e], 1)).toEqual({ x: 10, y: 10 });
