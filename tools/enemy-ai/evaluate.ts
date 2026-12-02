@@ -251,7 +251,7 @@ export function formatReport(r: Report): string {
     `ablation (chase, n=${r.ablation.n}): real=${f(r.ablation.realPct)}  every-personality-targets-Kiro-tile=${f(r.ablation.allTargetKiroPct)}  shortest-path-oracle-forced=${f(r.ablation.oracleForcedPct)}`,
     `no-reverse detour (steps): mean=${r.detour.mean.toFixed(2)}, facing-away mean=${r.detour.meanFacingAway.toFixed(2)} max=${r.detour.maxFacingAway}`,
     `scatter: n=${r.scatter.n}, current move == oracle move ${f(r.scatter.matchesOptimalPct)}`,
-    `kiro ghost mode: n=${r.ghostMode.n}, game's move raises distance ${f(r.ghostMode.increasesPct)} (game ignores ghost mode)`,
+    `kiro ghost mode: n=${r.ghostMode.n}, game's move raises distance ${f(r.ghostMode.increasesPct)} (enemies aim at the nearest reachable tile to Kiro)`,
   );
   return lines.join('\n');
 }

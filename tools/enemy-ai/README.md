@@ -23,4 +23,15 @@ Arguments are the seed and the scenario count. `VITEST=1` stops `quizer.ts` from
 | Moves away from Kiro | 45.3% | 8.3% |
 | Avoidable moves away | 19.1% | 0.8% |
 
+After, per enemy (2166 measurable chase moves):
+
+| Enemy | Moves away | Avoidable |
+|---|---|---|
+| Blinky | 10.5% | 0.0% |
+| Pinky | 9.2% | 1.7% |
+| Inky | 8.5% | 2.5% |
+| Clyde | 6.9% | 0.1% |
+
+Of the 180 moves away, 162 are forced by the no-reverse rule. In Kiro's ghost mode, 11.0% of enemy moves raise the distance to Kiro, down from 40.6%.
+
 The Quizer over-samples junctions and enemies facing away, so absolute rates are higher than in normal play. Compare runs with each other, not with a play session.
