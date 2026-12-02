@@ -697,7 +697,7 @@ flowchart LR
 3. Fill with `wallColor` at 25% alpha and stroke with `wallColor` at 2 logical units, with `shadowColor = wallColor` and `shadowBlur = 6` for the glow. Reset the shadow after drawing walls so other layers are not affected.
 4. When the `mazeTileSet` image is loaded, draw it clipped to the wall cells at 30% alpha.
 
-The geometry step is a pure function, `computeWallSegments(tiles): WallSegment[]`, that returns the inset rectangles and bridges in logical units and takes no color; the draw step applies `wallColor` to its output. Only `tiles` and `wallColor` are inputs, so two Themes produce identical wall positions (Requirement 13.19). The Ghost House border tiles are `wall` tiles and use the same style.
+The geometry step is a pure function, `computeWallOutline(tiles)`, that returns the inset wall edges in logical units and takes no color; the draw step applies `wallColor` to its output. Only `tiles` and `wallColor` are inputs, so two Themes produce identical wall positions (Requirement 13.19). The Ghost House border tiles are `wall` tiles and use the same style.
 
 ### Halloween Skin
 
@@ -1054,7 +1054,7 @@ Both Skins use the same slot list and frame counts with simpler art built from f
 
 ### Property 39: Wall geometry is independent of the theme
 
-*For any* maze tile grid, `computeWallSegments` SHALL return the same segment list on every call, and the segments SHALL cover exactly the tiles equal to `wall` (every wall tile has a segment and no other tile does).
+*For any* maze tile grid, `computeWallOutline` SHALL return the same segment list on every call. The list SHALL depend only on which tiles are `wall`: replacing every non-wall tile type with `empty` leaves it unchanged. It SHALL contain exactly one segment for each wall side that faces a non-wall tile, and none for sides between two wall tiles.
 
 **Validates: Requirements 13.18, 13.19**
 
