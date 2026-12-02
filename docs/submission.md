@@ -28,6 +28,13 @@ A holiday-themed, role-reversed take on Pac-Man, featuring the Kiro ghost as the
 
 We built Kiroman spec-first in Kiro IDE. We started with a Kiro spec: a requirements document with acceptance criteria, a design document with the architecture and 40+ correctness properties, and a task list. Kiro then worked through the tasks, running independent ones in parallel with sub-agents. Each later feature (ghost pellets, theme skins, maze sizes, pause, audio, animation, the Android app) was first added to the spec as a new requirement and task group, then implemented. The spec now has 21 requirements.
 
+Beyond the spec, we used these Kiro features as the project grew:
+
+- **Steering and an agent hook.** Two steering files in `.kiro/steering/` keep the core portable and ask for tests, a visual check and matching docs. A hook in `.kiro/hooks/` runs when a file in `core/` is saved. It checks for platform imports, runs the tests and typecheck, runs the enemy-AI evaluation when enemy code changed, and lists docs that went stale.
+- **Property-based tests.** All 40 correctness properties from the design are fast-check tests in `core/properties/`. They found two maze generator bugs that the example tests missed: a wall could block the tile next to a tunnel exit, and small mazes used a smaller ghost-pellet spacing than the spec says. Both are fixed.
+- **A Kiro Crew multi-agent pass on the enemy AI.** Play-testing showed enemies that ran away from Kiro. In Kiro Crew, a coordinator ran four agents. Quizer wrote repeatable maze scenarios. Solver measured the game's real movement against a shortest-path oracle and ranked the causes. Implementer changed `core/`: path-distance steering, limited reversal, Clyde chasing in chase mode, ghost mode and ghost pellets, and no U-turn on a phase flip near Kiro. Documenter updated the docs. On 3300 generated scenarios, moves away from Kiro fell from 45.3% to 8.3%, and avoidable moves away from 19.1% to 0.8%. The scenarios over-sample junctions and enemies facing away, so these are not rates for a typical play session.
+- **A Kiro Crew app.** We packaged that workflow as the Enemy AI Lab app in `crew-app/enemy-ai-lab/`. It has five agents (`enemy-ai-lab--enemy-ai-coordinator`, `-quizer`, `-solver`, `-implementer` and `-documenter`) and a skill with the procedure. See the Best Kiro Crew App field below.
+
 The architecture is split for the "Skeleton Crew" category:
 
 - **`core/`**: the whole game in platform-agnostic TypeScript with zero browser or Android imports. It covers the maze generator, movement, the four enemy personalities, collisions, scoring, frightened and ghost modes, levels, pause, and the theme registry. It exposes one small API: `sendInput`, `tick(dt)` returning a serializable snapshot, `reset`, `pause`, `resume` and `setTheme`.
@@ -164,11 +171,11 @@ https://github.com/1iyiwei/kiroman-kiroween-hackathon/tree/main/crew-app/enemy-a
 
 **Enemy AI Lab** is a Kiro Crew app (`crew-app/enemy-ai-lab/`) that packages the multi-agent workflow we used to fix the enemies in Kiroman. It ships five agents and one skill, with no backend or UI.
 
-- `enemy-ai-coordinator` runs the pass in order and checks each result against test and evaluator output.
-- `enemy-ai-quizer` writes repeatable maze scenarios from the game's own maze generator.
-- `enemy-ai-solver` scores the real enemy movement against a shortest-path oracle and ranks why enemies move away from the player.
-- `enemy-ai-implementer` changes the game core from the ranked findings and re-measures.
-- `enemy-ai-documenter` updates the README, this submission text and the specs with the measured numbers.
+- `enemy-ai-lab--enemy-ai-coordinator` runs the pass in order and checks each result against test and evaluator output.
+- `enemy-ai-lab--enemy-ai-quizer` writes repeatable maze scenarios from the game's own maze generator.
+- `enemy-ai-lab--enemy-ai-solver` scores the real enemy movement against a shortest-path oracle and ranks why enemies move away from the player.
+- `enemy-ai-lab--enemy-ai-implementer` changes the game core from the ranked findings and re-measures.
+- `enemy-ai-lab--enemy-ai-documenter` updates the README, this submission text and the specs with the measured numbers.
 - The `enemy-ai-lab` skill holds the procedure: Quizer and Solver in parallel, then Implementer, then the coordinator's own re-measurement, then Documenter.
 
 Install with `kirocrew app install crew-app/enemy-ai-lab` and `kirocrew app enable enemy-ai-lab`. Result in Kiroman, on 3300 generated scenarios: moves away from Kiro fell from 45.3% to 8.3%, and avoidable moves away from 19.1% to 0.8%. The scenarios over-sample junctions and enemies facing away, so these are not rates for a typical play session. The app was built after the pass, from the same agent briefs, and has not yet been run end to end as an installed app.

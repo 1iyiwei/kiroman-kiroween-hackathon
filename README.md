@@ -59,6 +59,17 @@ Enemies choose their route by walking distance, not straight-line distance.
 
 The behavior was tuned with a small harness in `tools/enemy-ai/` (see its [README](tools/enemy-ai/README.md)). On 3300 generated scenarios (seed 7), the share of chase moves that go away from Kiro although a move closer existed fell from 19.1% to 0.8%. The share of all chase moves that go away fell from 45.3% to 8.3%. Tests are in `core/systems/EnemyAI.test.ts`.
 
+### Built with Kiro
+
+Kiroman was built with Kiro IDE and Kiro Crew. The Kiro files are in the repository.
+
+- **Specs** (`.kiro/specs/kiroman-game/`): requirements, design with 40 correctness properties, and a task list. Every feature was added to the spec first.
+- **Steering** (`.kiro/steering/`): `core-architecture.md` loads when a file in `core/` is open and keeps the core free of platform code. `testing-and-docs.md` always loads and asks for tests, a visual check, and docs that match the last run.
+- **Agent hook** (`.kiro/hooks/core-change-checks.kiro.hook`): when a file in `core/` is saved, it checks for platform imports, runs the tests and typecheck, runs the enemy-AI evaluation if enemy code changed, and lists docs that went stale.
+- **Property-based tests** (`core/properties/`): all 40 correctness properties from the design are fast-check tests with 100 or more random runs each. They found two generator bugs, a blocked tunnel exit and a smaller ghost-pellet spacing on small mazes. Both are fixed.
+- **Kiro Crew multi-agent pass** (`tools/enemy-ai/`): a coordinator ran Quizer, Solver, Implementer and Documenter agents to find and fix enemies that ran away from Kiro.
+- **Kiro Crew app** (`crew-app/enemy-ai-lab/`): the Enemy AI Lab app packages those five agents and a skill with the procedure. Install it with `kirocrew app install crew-app/enemy-ai-lab` and `kirocrew app enable enemy-ai-lab`, then start a chat with the agent `enemy-ai-lab--enemy-ai-coordinator`. See its [README](crew-app/enemy-ai-lab/README.md).
+
 ### Game speed
 
 Kiro and the enemies start at 1.5 tiles per second on level 1 and speed up with each level. Add `?speed=<multiplier>` to the URL to run the whole game faster or slower, for example `?speed=0.5` (half speed) or `?speed=1.5`. Movement, timers and animations all scale together. Values are clamped to 0.25–4; anything else uses 1. Combine it with the size: `?size=10x12&speed=0.75`.
