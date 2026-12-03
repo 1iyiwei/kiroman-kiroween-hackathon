@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  fillMazeForTile,
   fillMazeSize,
   parseRotation,
   perceivedDirection,
@@ -104,5 +105,17 @@ describe('fillMazeSize', () => {
   it('clamps to the supported range', () => {
     expect(fillMazeSize(100, 5000)).toEqual({ cols: 20, rows: 63 });
     expect(fillMazeSize(500, 500, 4)).toEqual({ cols: 8, rows: 9 });
+  });
+});
+describe('fillMazeForTile', () => {
+  it('fits whole tiles of the given size, even columns and odd rows', () => {
+    expect(fillMazeForTile(1400, 760, 48)).toEqual({ cols: 28, rows: 15 });
+    expect(fillMazeForTile(500, 860, 48)).toEqual({ cols: 10, rows: 17 });
+  });
+  it('shrinks tiles instead of going below the minimum maze size', () => {
+    expect(fillMazeForTile(300, 300, 64)).toEqual({ cols: 8, rows: 9 });
+  });
+  it('clamps to the maximum maze size', () => {
+    expect(fillMazeForTile(5000, 5000, 16)).toEqual({ cols: 64, rows: 63 });
   });
 });

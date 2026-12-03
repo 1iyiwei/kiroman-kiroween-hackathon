@@ -11,6 +11,9 @@ import {
   registerThanksgivingTheme,
   registerChristmasTheme,
   TILE_SIZE,
+  TARGET_TILE_PX,
+  MIN_TARGET_TILE_PX,
+  MAX_TARGET_TILE_PX,
   parseMazeSize,
   resolveMazeSize,
 } from '@core';
@@ -23,7 +26,7 @@ import { baseFontCssPx, computeBackingSize, computeFitSize } from './canvasSizin
 import type { TextScale } from './canvasSizing.js';
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
-import { fillMazeSize, parseRotation, quantizeRotation, userFrame } from './deviceRotation.js';
+import { fillMazeForTile, fillMazeSize, parseRotation, quantizeRotation, userFrame } from './deviceRotation.js';
 import type { Rotation } from './deviceRotation.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -129,9 +132,18 @@ export function chooseInitialMazeSize(
  */
 let fillMode = params.get('size') === 'fill' || !params.has('size');
 
+/** Web tile size in CSS px: `?tile=<px>` (clamped) or TARGET_TILE_PX. */
+const tileParam = Number(params.get('tile'));
+const targetTilePx =
+  params.has('tile') && Number.isFinite(tileParam) && tileParam > 0
+    ? Math.max(MIN_TARGET_TILE_PX, Math.min(MAX_TARGET_TILE_PX, tileParam))
+    : TARGET_TILE_PX;
 function fillSize(): MazeSize {
   const v = availableViewport();
-  return fillMazeSize(v.w, v.h - hudHeight * 1.25);
+  const usableH = v.h - hudHeight * 1.25;
+  // The app keeps a fixed tile count across the short side; the web uses a
+  // fixed on-screen tile size so characters stay legible.
+  return deviceMode ? fillMazeSize(v.w, usableH) : fillMazeForTile(v.w, usableH, targetTilePx);
 }
 
 let mazeSize: MazeSize = fillMode

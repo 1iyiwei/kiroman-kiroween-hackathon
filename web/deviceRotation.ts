@@ -98,10 +98,19 @@ export function fillMazeSize(
   viewH: number,
   shortTiles = FILL_SHORT_SIDE_TILES,
 ): { cols: number; rows: number } {
+  const tile = Math.min(Math.max(1, viewW), Math.max(1, viewH)) / shortTiles;
+  return fillMazeForTile(viewW, viewH, tile);
+}
+/**
+ * Maze dimensions that fill a `viewW × viewH` area with whole tiles of
+ * `tilePx` pixels: as many as fit on each side. Columns are even, rows odd,
+ * each side clamped to 8–64 (so a very small area shrinks the tiles instead).
+ */
+export function fillMazeForTile(viewW: number, viewH: number, tilePx: number): { cols: number; rows: number } {
   const clamp = (n: number) => Math.max(8, Math.min(64, n));
   const w = Math.max(1, viewW);
   const h = Math.max(1, viewH);
-  const tile = Math.min(w, h) / shortTiles;
+  const tile = Math.max(1, tilePx);
   let cols = clamp(Math.floor(w / tile + 1e-9));
   const rows = clamp(Math.floor(h / tile + 1e-9));
   // (rows is made odd below.)

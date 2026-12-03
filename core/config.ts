@@ -6,6 +6,16 @@
 /** Pixels per tile. */
 export const TILE_SIZE = 16;
 
+/**
+ * Target on-screen tile size in CSS pixels for the screen-filling maze on the
+ * web. The maze gets as many whole tiles of this size as fit the window, so
+ * characters stay the same legible size at any window size. Override with
+ * `?tile=<px>`.
+ */
+export const TARGET_TILE_PX = 32;
+/** Smallest and largest accepted `?tile=` values, in CSS pixels. */
+export const MIN_TARGET_TILE_PX = 16;
+export const MAX_TARGET_TILE_PX = 128;
 /** Maze width in tiles. */
 export const MAZE_COLS = 28;
 

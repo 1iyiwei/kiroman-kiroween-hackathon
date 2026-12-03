@@ -86,7 +86,7 @@ A smaller maze has fewer tiles at the same screen size, so every tile and charac
 
 - Pick a preset with the URL: `http://localhost:5173/?size=small`. Pressing M also updates this parameter.
 - Pick any size as `<width>x<height>` in tiles: `http://localhost:5173/?size=10x12`. Each side is clamped to 8–64 tiles, and an odd width is rounded up to the next even number (the maze is mirrored left to right). Pressing M from a custom size switches to `small`.
-- Without the parameter, the maze fills the window: about 20 tiles across the shorter side and as many whole tiles of the same size as fit along the longer side (columns even, rows odd, each 8–64). Tiles and characters therefore keep a similar size at any window size or aspect ratio. A new size is picked up on the start screen after the window is resized. `?size=fill` selects this explicitly; pressing M switches to the presets.
+- Without the parameter, the maze fills the window: as many whole tiles of `TARGET_TILE_PX` (48 CSS px, set in `core/config.ts`) as fit on each side (columns even, rows odd, each 8–64). Tiles and characters therefore keep the same legible size at any window size or aspect ratio; a window too small for 8×9 tiles shrinks them instead. Override the tile size with `?tile=<px>` (16–128). The Android app keeps 20 tiles across the shorter side. A new size is picked up on the start screen after the window is resized. `?size=fill` selects this explicitly; pressing M switches to the presets.
 - Presets are defined in `MAZE_SIZE_PRESETS` in `core/config.ts`. Column counts must be even, because the maze is mirrored left to right.
 
 ### Commands

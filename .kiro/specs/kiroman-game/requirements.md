@@ -365,7 +365,7 @@ Kiroman is a cross-platform game based on classic Pac-Man with a role reversal: 
 10. WHEN the Android back button is pressed during play, THE game SHALL pause; WHEN pressed while paused, THE app SHALL exit.
 11. WHEN the app goes to the background, THE game SHALL pause and audio SHALL be suspended; on return the game stays paused until the player resumes.
 12. THE Android app SHALL run full screen with the system bars hidden (swipe from an edge to reveal them) and keep the screen on while in the foreground.
-13. Device mode SHALL be testable in a browser with `?device=1` and `?rot=0|90|180|270`; THE screen-filling maze size SHALL also be the default on the web when `?size=` is absent (`?size=fill` selects it explicitly), and SHALL be recomputed from the window on the start screen.
+13. Device mode SHALL be testable in a browser with `?device=1` and `?rot=0|90|180|270`; THE screen-filling maze size SHALL also be the default on the web when `?size=` is absent (`?size=fill` selects it explicitly), and SHALL be recomputed from the window on the start screen. On the web it SHALL use whole tiles of `TARGET_TILE_PX` (48 CSS px, in `core/config.ts`; `?tile=<px>` overrides it) so characters keep a constant legible size.
 14. THE Android app SHALL use an icon showing the Kiro ghost.
 15. THE keyboard shortcut for sound on/off SHALL be N, because S moves Kiro down (WASD); this revises Requirement 18.10.
 
