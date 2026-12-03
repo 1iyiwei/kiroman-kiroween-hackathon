@@ -78,7 +78,7 @@ Vitest covers the core, web logic and the enemy-AI tools with 263 tests.
 - **Three complete holiday themes:** each has its own characters, colors, wall style, music and sound effects. You can switch themes in the middle of a game while paused without losing anything.
 - **Generated assets, tiny download:** the full game, with 42 SVG sprites and all music, ships as about 20 KB of gzipped JavaScript plus small SVGs. There are no audio files.
 - **New mechanics on a classic:** ghost pellets and ghost mode, plus a role reversal where the hunters are hungry Pac-Men.
-- **Fits any screen:** maze size presets or any custom size, an adjustable game speed, and swipe controls.
+- **Fits any screen:** the maze fills the window at a steady tile size, with maze size presets and custom sizes also available, an adjustable game speed, and swipe controls.
 - **Rotation that never disrupts play:** on Android phones and tablets the maze fills the screen and stays fixed while Kiro, the enemies, the HUD and the menu turn upright, so turning the phone never resets or shrinks the game.
 - **The spec stayed the source of truth:** it grew from the initial plan to 21 requirements as the game evolved, with 263 automated tests.
 

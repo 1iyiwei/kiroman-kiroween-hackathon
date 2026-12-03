@@ -121,11 +121,13 @@ export function chooseInitialMazeSize(
 }
 
 /**
- * Screen-filling maze (Requirement 20.3): on by default in device mode and
- * with `?size=fill` on the web. Recomputed from the viewport whenever a new
+ * Screen-filling maze (Requirement 20.3): on by default, in the app and on
+ * the web, unless `?size=` names a preset or custom size (`?size=fill` also
+ * selects it explicitly). The tile count follows the window, so tiles keep
+ * about the same on-screen size. Recomputed from the viewport whenever a new
  * game is on the start screen.
  */
-let fillMode = params.get('size') === 'fill' || (deviceMode && !params.has('size'));
+let fillMode = params.get('size') === 'fill' || !params.has('size');
 
 function fillSize(): MazeSize {
   const v = availableViewport();
