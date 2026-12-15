@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@capacitor/android": "^8.6.3",
-    "@capacitor/cli": "^8.6.3",
+    "@capacitor/cli": "^8.7.1",
     "@vitest/ui": "^1.6.0",
     "fast-check": "^3.19.0",
     "typescript": "^5.4.5",
